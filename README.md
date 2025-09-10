@@ -1,10 +1,124 @@
+
+
 # Pokemon Stats Dashboard
 
-# Instrucciones del proyecto
+A **React-based Pokemon dashboard application** for exploring and analyzing Pokemon data with advanced performance optimizations and modern frontend patterns.
 
-## Prequisitos:
+This project serves as a practical implementation of advanced React patterns, custom virtualization techniques, and comprehensive testing strategies using the **PokeAPI**.
 
-Necesitas tener Node.js y npm instalados en tu máquina. Para comprobar si tienes Node.js instalado, ejecuta este comando en tu terminal:
+## 🎯 **Project Overview**
+
+A comprehensive Pokemon data visualization tool that allows users to browse, filter, and analyze Pokemon information with a focus on performance, accessibility, and modern web development practices.
+
+## 🏗️ **Technical Architecture**
+
+### **Frontend Stack:**
+
+- **React 18** with TypeScript
+- **Vite** for build tooling
+- **React Router** for navigation
+- **Tailwind CSS** for styling
+- **Custom Virtual Scrolling** implementation
+- **Vitest** for comprehensive testing
+
+### **Advanced Technical Implementations:**
+
+#### **Custom Virtual Scrolling System:**
+
+- **Browser-native scrolling** - Uses main browser scrollbar instead of container scrolling
+- **Responsive grid virtualization** - Adapts to different screen sizes:
+  - Mobile: 2 columns
+  - Tablet: 3 columns
+  - Desktop: 5 columns
+- **Performance optimized** - Only renders visible items plus overscan buffer
+- **Accessibility compliant** - Maintains semantic HTML structure (`<ul>` → `<li>`)
+
+#### **Testing Strategy:**
+
+- **Viewport-specific test suites** - Separate test files for Desktop, Tablet, and Mobile behaviors
+- **Browser behavior simulation** - Tests actual virtualization logic
+- **Comprehensive coverage** - Tests responsive breakpoints, scroll behavior, and edge cases
+
+## 🚀 **Key Features Implemented**
+
+#### ✅ **Complete Features:**
+
+- **Pokemon Type Selection** - Choose Pokemon by type
+- **Virtualized Pokemon List** - High-performance scrolling for large datasets
+- **Pokemon Detail Pages** - Individual Pokemon statistics and information
+- **Height-based Sorting** - Order Pokemon by height
+- **Evolution Chain Navigation** - Browse Pokemon evolution lines
+- **Type-based Navigation** - Jump between Pokemon of the same type
+
+#### ⚠️ **Features In Development:**
+
+- Pokemon filtering capabilities
+- Pokemon comparison charts (2 Pokemon stats comparison)
+- Move-based analysis with type distribution charts
+
+## 📋 **Development Backlog**
+
+### **Basic Features:**
+
+- **Pokemon Type Listing**
+  - ✅ As a Pokemon trainer, I want to choose a Pokemon type and see a list of Pokemon of that type
+- **Pokemon Detail Page**
+  - ✅ From the listing, I want to click on a Pokemon and see its image and stats
+
+### **Intermediate Features:**
+
+- **List Filtering & Sorting**
+  - ⚠️ **Filtering:** Filter the Pokemon list by various criteria
+  - ✅ **Sorting:** Sort the Pokemon list by height
+- **Enhanced Pokemon Details**
+  - ✅ **Evolution Navigation:** If a Pokemon has evolutions, access the evolution Pokemon's details
+  - ✅ **Type Navigation:** Click on a Pokemon's type to see all Pokemon of that type
+
+### **Advanced Features:**
+
+- **Pokemon Comparison**
+  - ⚠️ Select two Pokemon from the list and get a bar chart comparing 5 of their stats
+
+### **Complex Features:**
+
+- **Move-based Analysis**
+  - ⚠️ Select two moves and get a bar chart comparing the number of Pokemon of each primary type that can learn them
+
+## 🎨 **UI/UX Features**
+
+- **Semantic HTML** - Proper accessibility structure
+- **Loading states** - User feedback during API calls
+- **Hover effects** - Interactive card animations
+- **Responsive typography** - Scales appropriately across devices
+- **Error handling** - Graceful degradation for API failures
+
+## 📊 **Performance Characteristics**
+
+- **Scalable rendering** - Handles hundreds of Pokemon without performance degradation
+- **Memory efficient** - Only DOM nodes for visible items exist at any time
+- **Smooth scrolling** - Maintains 60fps even with large datasets
+- **Responsive design** - Adapts seamlessly across all device sizes
+
+## 🔧 **Development Workflow**
+
+- **TypeScript** for type safety
+- **ESLint/Prettier** for code quality
+- **Vitest** for unit testing
+- **Hot module replacement** for development efficiency
+
+## 📈 **Project Status**
+
+This personal project demonstrates advanced React patterns, performance optimization techniques, and modern frontend architecture. The custom virtual scrolling implementation showcases deep understanding of browser APIs, performance considerations, and accessibility requirements.
+
+The application successfully balances technical complexity with user experience, creating a performant and accessible Pokemon exploration tool that scales efficiently with large datasets.
+
+---
+
+## 🚀 **Getting Started**
+
+## Prerequisites:
+
+You need to have Node.js and npm/yarn installed on your machine. To check if you have Node.js installed, run this command in your terminal:
 
 ```bash
 node -v
@@ -14,18 +128,18 @@ node -v
 yarn -v
 ```
 
-## Clona el repositorio:
+## Clone the repository:
 
 ```
 git clone <https://github.com/ElDav1d/pokedex-e2e>
 ```
 
-## Instala las dependencias:
+## Install dependencies:
 
 ```
-npm install` or `yarn`
+npm install or yarn
 ```
 
 ## Available Scripts
 
-`npm run dev` or `yarn dev` para ejecutar en modo de desarrollo
+`npm run dev` or `yarn dev` to run in development mode
