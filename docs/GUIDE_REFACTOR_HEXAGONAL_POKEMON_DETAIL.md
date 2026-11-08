@@ -110,7 +110,7 @@ Verify that existing integration tests pass before starting.
 Run the Detail page tests to establish the baseline before refactoring.
 
 COMMAND:
-npm test src/pages/Detail/__tests__/Detail.test.tsx
+pnpm test src/pages/Detail/__tests__/Detail.test.tsx
 
 EXPECTED RESULT:
 - All existing tests must pass
@@ -122,7 +122,7 @@ If any test fails, DO NOT continue with the refactor until it's fixed.
 ### **Verification:**
 
 ```bash
-npm test src/pages/Detail/__tests__/Detail.test.tsx
+pnpm test src/pages/Detail/__tests__/Detail.test.tsx
 ```
 
 ---
@@ -177,7 +177,7 @@ export class PokemonStat {
 NOTE: Do not add methods like getDisplayName(). The product CSS uses text-transform: capitalize.
 
 VERIFICATION:
-npm run build must pass.
+pnpm build must pass.
 ```
 
 ---
@@ -206,7 +206,7 @@ export class EvolutionChain {
 }
 
 VERIFICATION:
-npm run build must pass.
+pnpm build must pass.
 ```
 
 ---
@@ -249,7 +249,7 @@ it("returns all pokemons when current name is not in chain", () => {
 });
 
 VERIFICATION:
-npm test src/features/pokemon-detail/domain/entities/__tests__/EvolutionChain.test.ts
+pnpm test src/features/pokemon-detail/domain/entities/__tests__/EvolutionChain.test.ts
 All tests must PASS.
 ```
 
@@ -281,7 +281,7 @@ export class PokemonDetail {
 }
 
 VERIFICATION:
-npm run build must pass.
+pnpm build must pass.
 ```
 
 ---
@@ -321,7 +321,7 @@ export interface PokemonDetailRepository {
 }
 
 VERIFICATION:
-npm run build must pass (will fail until PokemonReference exists - that's expected).
+pnpm build must pass (will fail until PokemonReference exists - that's expected).
 ```
 
 ---
@@ -443,7 +443,7 @@ export * from "./EvolutionChainDTO";
 export * from "./PokemonReferenceDTO";
 
 VERIFICATION:
-npm run build must pass.
+pnpm build must pass.
 ```
 
 ---
@@ -570,7 +570,7 @@ it("handles pokemon with no evolutions", async () => {
 });
 
 VERIFICATION:
-npm test src/features/pokemon-detail/infrastructure/http/__tests__/HttpPokemonDetailRepository.test.ts
+pnpm test src/features/pokemon-detail/infrastructure/http/__tests__/HttpPokemonDetailRepository.test.ts
 Tests must FAIL because HttpPokemonDetailRepository doesn't exist yet (RED phase).
 ```
 
@@ -689,7 +689,7 @@ export class HttpPokemonDetailRepository implements PokemonDetailRepository {
 NOTE: Build will fail until PokemonReference is created in Phase 7. Tests for core methods should pass.
 
 VERIFICATION:
-npm test src/features/pokemon-detail/infrastructure/http/__tests__/HttpPokemonDetailRepository.test.ts
+pnpm test src/features/pokemon-detail/infrastructure/http/__tests__/HttpPokemonDetailRepository.test.ts
 All 4 core tests must PASS (GREEN phase).
 ```
 
@@ -767,7 +767,7 @@ it("propagates repository errors", async () => {
 });
 
 VERIFICATION:
-npm test src/features/pokemon-detail/application/use-cases/get-pokemon-detail/__tests__/GetPokemonDetailUseCase.test.ts
+pnpm test src/features/pokemon-detail/application/use-cases/get-pokemon-detail/__tests__/GetPokemonDetailUseCase.test.ts
 Tests must FAIL (RED).
 ```
 
@@ -799,7 +799,7 @@ export class GetPokemonDetailUseCase {
 }
 
 VERIFICATION:
-npm test src/features/pokemon-detail/application/use-cases/get-pokemon-detail/__tests__/GetPokemonDetailUseCase.test.ts
+pnpm test src/features/pokemon-detail/application/use-cases/get-pokemon-detail/__tests__/GetPokemonDetailUseCase.test.ts
 All tests must PASS (GREEN).
 ```
 
@@ -881,7 +881,7 @@ it("propagates repository errors", async () => {
 });
 
 VERIFICATION:
-npm test src/features/pokemon-detail/application/use-cases/get-evolution-chain/__tests__/GetEvolutionChainUseCase.test.ts
+pnpm test src/features/pokemon-detail/application/use-cases/get-evolution-chain/__tests__/GetEvolutionChainUseCase.test.ts
 Tests must FAIL (RED).
 ```
 
@@ -914,7 +914,7 @@ export class GetEvolutionChainUseCase {
 }
 
 VERIFICATION:
-npm test src/features/pokemon-detail/application/use-cases/get-evolution-chain/__tests__/GetEvolutionChainUseCase.test.ts
+pnpm test src/features/pokemon-detail/application/use-cases/get-evolution-chain/__tests__/GetEvolutionChainUseCase.test.ts
 All tests must PASS (GREEN).
 ```
 
@@ -1023,7 +1023,7 @@ it("returns empty array when evolution chain is null", () => {
 });
 
 VERIFICATION:
-npm test src/features/pokemon-detail/application/view-models/__tests__/PokemonDetailViewModel.test.ts
+pnpm test src/features/pokemon-detail/application/view-models/__tests__/PokemonDetailViewModel.test.ts
 Tests must FAIL (RED).
 ```
 
@@ -1074,7 +1074,7 @@ export class PokemonDetailViewModel {
 }
 
 VERIFICATION:
-npm test src/features/pokemon-detail/application/view-models/__tests__/PokemonDetailViewModel.test.ts
+pnpm test src/features/pokemon-detail/application/view-models/__tests__/PokemonDetailViewModel.test.ts
 All tests must PASS (GREEN).
 ```
 
@@ -1266,7 +1266,7 @@ it("clears previous data when name changes to empty", async () => {
 });
 
 VERIFICATION:
-npm test src/features/pokemon-detail/infrastructure/react/hooks/__tests__/usePokemonDetail.test.ts
+pnpm test src/features/pokemon-detail/infrastructure/react/hooks/__tests__/usePokemonDetail.test.ts
 Tests must FAIL (RED).
 ```
 
@@ -1378,7 +1378,7 @@ function usePokemonDetail(
 export default usePokemonDetail;
 
 VERIFICATION:
-npm test src/features/pokemon-detail/infrastructure/react/hooks/__tests__/usePokemonDetail.test.ts
+pnpm test src/features/pokemon-detail/infrastructure/react/hooks/__tests__/usePokemonDetail.test.ts
 All tests must PASS (GREEN).
 ```
 
@@ -1435,7 +1435,7 @@ const PokemonEvolutions = ({ evolutions }: PokemonEvolutionsProps) => {
 export default PokemonEvolutions;
 
 VERIFICATION:
-npm run build must pass.
+pnpm build must pass.
 ```
 
 ---
@@ -1469,7 +1469,7 @@ export { renderStatsChart, DEFAULT_STATS_CHART_CONFIG } from "./renderStatsChart
 export type { StatsChartConfig } from "./renderStatsChart";
 
 VERIFICATION:
-npm run build must pass.
+pnpm build must pass.
 ```
 
 ---
@@ -1488,7 +1488,7 @@ These tests verify OUR rendering decisions (scale configuration, data binding, a
 [Test implementation provided in user request]
 
 VERIFICATION:
-npm test src/features/pokemon-detail/infrastructure/d3/__tests__/renderStatsChart.test.ts
+pnpm test src/features/pokemon-detail/infrastructure/d3/__tests__/renderStatsChart.test.ts
 All tests must PASS.
 ```
 
@@ -1511,7 +1511,7 @@ This hook:
 [Hook implementation provided in user request]
 
 VERIFICATION:
-npm run build must pass.
+pnpm build must pass.
 ```
 
 ---
@@ -1535,7 +1535,7 @@ We mock the D3 adapter since its logic is tested separately.
 [Test implementation provided in user request]
 
 VERIFICATION:
-npm test src/features/pokemon-detail/infrastructure/react/hooks/__tests__/useStatsGraph.test.ts
+pnpm test src/features/pokemon-detail/infrastructure/react/hooks/__tests__/useStatsGraph.test.ts
 All tests must PASS.
 ```
 
@@ -1598,7 +1598,7 @@ The component receives `PokemonStat[]` (domain language) and passes it DIRECTLY 
 Infrastructure adapters (like D3 hooks) consume domain language directly. The adapter's job is to translate **FROM** domain objects **TO** external libraries, never the other way around. This keeps UI components truly humble with zero transformation logic.
 
 VERIFICATION:
-npm run build must pass.
+pnpm build must pass.
 ```
 
 ---
@@ -1664,7 +1664,7 @@ const PokemonDetail = ({ name }: PokemonDetailProps) => {
 export default PokemonDetail;
 
 VERIFICATION:
-npm run build must pass.
+pnpm build must pass.
 ```
 
 ---
@@ -1734,7 +1734,7 @@ NOTE: This value object is currently feature-local but may be shared with other 
 in the future if needed. Keep it here for now to maintain feature independence.
 
 VERIFICATION:
-npm run build must pass.
+pnpm build must pass.
 Update the index.ts in value-objects to export PokemonReference if not already done.
 ```
 
@@ -1786,7 +1786,7 @@ it("returns empty array when type has no pokemon", async () => {
 });
 
 VERIFICATION:
-npm test src/features/pokemon-detail/infrastructure/http/__tests__/HttpPokemonDetailRepository.test.ts
+pnpm test src/features/pokemon-detail/infrastructure/http/__tests__/HttpPokemonDetailRepository.test.ts
 All 6 tests must PASS.
 ```
 
@@ -1850,7 +1850,7 @@ it("propagates repository errors", async () => {
 });
 
 VERIFICATION:
-npm test src/features/pokemon-detail/application/use-cases/get-pokemons-by-type/__tests__/GetPokemonsByTypeUseCase.test.ts
+pnpm test src/features/pokemon-detail/application/use-cases/get-pokemons-by-type/__tests__/GetPokemonsByTypeUseCase.test.ts
 Tests must FAIL (RED).
 ```
 
@@ -1882,7 +1882,7 @@ export class GetPokemonsByTypeUseCase {
 }
 
 VERIFICATION:
-npm test src/features/pokemon-detail/application/use-cases/get-pokemons-by-type/__tests__/GetPokemonsByTypeUseCase.test.ts
+pnpm test src/features/pokemon-detail/application/use-cases/get-pokemons-by-type/__tests__/GetPokemonsByTypeUseCase.test.ts
 All tests must PASS (GREEN).
 ```
 
@@ -1959,7 +1959,7 @@ it("extracts pokemon names from list", () => {
 });
 
 VERIFICATION:
-npm test src/features/pokemon-detail/application/view-models/__tests__/PokemonsByTypeViewModel.test.ts
+pnpm test src/features/pokemon-detail/application/view-models/__tests__/PokemonsByTypeViewModel.test.ts
 Tests must FAIL (RED).
 ```
 
@@ -1999,7 +1999,7 @@ export class PokemonsByTypeViewModel {
 }
 
 VERIFICATION:
-npm test src/features/pokemon-detail/application/view-models/__tests__/PokemonsByTypeViewModel.test.ts
+pnpm test src/features/pokemon-detail/application/view-models/__tests__/PokemonsByTypeViewModel.test.ts
 All tests must PASS (GREEN).
 ```
 
@@ -2097,7 +2097,7 @@ it("returns isError true when fetch fails", async () => {
 });
 
 VERIFICATION:
-npm test src/features/pokemon-detail/infrastructure/react/hooks/__tests__/usePokemonsByType.test.ts
+pnpm test src/features/pokemon-detail/infrastructure/react/hooks/__tests__/usePokemonsByType.test.ts
 Tests must FAIL (RED).
 ```
 
@@ -2184,7 +2184,7 @@ function usePokemonsByType(repository?: PokemonDetailRepository): UsePokemonsByT
 export default usePokemonsByType;
 
 VERIFICATION:
-npm test src/features/pokemon-detail/infrastructure/react/hooks/__tests__/usePokemonsByType.test.ts
+pnpm test src/features/pokemon-detail/infrastructure/react/hooks/__tests__/usePokemonsByType.test.ts
 All tests must PASS (GREEN).
 ```
 
@@ -2261,7 +2261,7 @@ IMPORTANT:
 - Pure presentational logic
 
 VERIFICATION:
-npm run build must pass.
+pnpm build must pass.
 ```
 
 ---
@@ -2328,7 +2328,7 @@ const PokemonDetail = ({ name }: PokemonDetailProps) => {
 export default PokemonDetail;
 
 VERIFICATION:
-npm run build must pass.
+pnpm build must pass.
 ```
 
 ---
@@ -2350,7 +2350,7 @@ FILE 2: Update src/features/pokemon-detail/index.ts
 export { PokemonDetail } from "./ui";
 
 VERIFICATION:
-npm run build must pass.
+pnpm build must pass.
 ```
 
 ---
@@ -2376,8 +2376,8 @@ CHECK if src/pages/Detail/entities.ts is still used:
 - If NOT used anywhere else, delete it too
 
 VERIFICATION:
-npm run build
-npm test src/pages/Detail/__tests__/Detail.test.tsx
+pnpm build
+pnpm test src/pages/Detail/__tests__/Detail.test.tsx
 Both must pass without errors.
 ```
 
@@ -2391,10 +2391,10 @@ Both must pass without errors.
 Run the final verification of the refactor.
 
 COMMANDS:
-1. npm run build
-2. npm test
-3. npm test src/features/pokemon-detail/
-4. npm test src/pages/Detail/__tests__/Detail.test.tsx
+1. pnpm build
+2. pnpm test
+3. pnpm test src/features/pokemon-detail/
+4. pnpm test src/pages/Detail/__tests__/Detail.test.tsx
 
 VERIFICATION CHECKLIST:
 - [ ] Build passes without TypeScript errors

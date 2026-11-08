@@ -223,28 +223,30 @@ This learning project demonstrates how Clean and Hexagonal Architecture principl
 
 ## Prerequisites:
 
-You need to have Node.js and npm/yarn installed on your machine. To check if you have Node.js installed, run this command in your terminal:
+You need Node.js (with Corepack, bundled with Node) on your machine. The project pins pnpm 10.6.5 through the `packageManager` field. To check your setup, run:
 
 ```bash
 node -v
 ```
 
 ```bash
-yarn -v
+corepack enable
+pnpm -v   # 10.6.5
 ```
 
 ## Clone the repository:
 
 ```
-git clone <https://github.com/ElDav1d/pokedex-e2e>
+git clone https://github.com/ElDav1d/pokedex-e2e.git
 ```
 
 ## Install dependencies:
 
 ```
-npm install or yarn
+corepack enable
+pnpm install
 ```
 
 ## Available Scripts
 
-`npm run dev` or `yarn dev` to run in development mode
+`pnpm dev` to run in development mode

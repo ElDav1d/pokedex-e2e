@@ -57,4 +57,4 @@ const smokeTestPokemonRepository = new SmokeTestPokemonRepository();
   });
 })();
 
-// run npx ts-node src/features/pokemon-list/domain/smokeTest.ts
+// run pnpm dlx ts-node src/features/pokemon-list/domain/smokeTest.ts
