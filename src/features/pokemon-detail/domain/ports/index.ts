@@ -1,1 +1,1 @@
-export type { PokemonDetailRepository } from "./PokemonDetailRepository";
+export type { PokemonDetailRepository } from './PokemonDetailRepository'

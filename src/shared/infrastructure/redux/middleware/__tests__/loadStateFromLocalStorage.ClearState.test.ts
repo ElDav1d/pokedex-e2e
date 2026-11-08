@@ -1,67 +1,59 @@
-import { vi, it, expect, beforeEach, afterEach } from "vitest";
-import { clearPersistedState } from "../localStorageMiddleware";
+import { vi, it, expect, beforeEach, afterEach } from 'vitest'
+import { clearPersistedState } from '../localStorageMiddleware'
 
-const STORAGE_KEY = "__pokemon-dashboard__";
+const STORAGE_KEY = '__pokemon-dashboard__'
 
 beforeEach(() => {
-  vi.clearAllMocks();
-});
+	vi.clearAllMocks()
+})
 
 afterEach(() => {
-  vi.clearAllMocks();
-});
+	vi.clearAllMocks()
+})
 
-it("should call localStorage.removeItem with correct key", () => {
-  const removeItemSpy = vi
-    .spyOn(Storage.prototype, "removeItem")
-    .mockImplementation(() => {});
+it('should call localStorage.removeItem with correct key', () => {
+	const removeItemSpy = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {})
 
-  clearPersistedState(STORAGE_KEY);
+	clearPersistedState(STORAGE_KEY)
 
-  expect(removeItemSpy).toHaveBeenCalledWith(STORAGE_KEY);
+	expect(removeItemSpy).toHaveBeenCalledWith(STORAGE_KEY)
 
-  removeItemSpy.mockRestore();
-});
+	removeItemSpy.mockRestore()
+})
 
-it("should not throw error when localStorage.removeItem succeeds", () => {
-  const removeItemSpy = vi
-    .spyOn(Storage.prototype, "removeItem")
-    .mockImplementation(() => {});
+it('should not throw error when localStorage.removeItem succeeds', () => {
+	const removeItemSpy = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {})
 
-  expect(() => {
-    clearPersistedState(STORAGE_KEY);
-  }).not.toThrow();
+	expect(() => {
+		clearPersistedState(STORAGE_KEY)
+	}).not.toThrow()
 
-  removeItemSpy.mockRestore();
-});
+	removeItemSpy.mockRestore()
+})
 
-it("should call localStorage.removeItem even when called on empty storage", () => {
-  const removeItemSpy = vi
-    .spyOn(Storage.prototype, "removeItem")
-    .mockImplementation(() => {});
+it('should call localStorage.removeItem even when called on empty storage', () => {
+	const removeItemSpy = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {})
 
-  clearPersistedState(STORAGE_KEY);
+	clearPersistedState(STORAGE_KEY)
 
-  expect(removeItemSpy).toHaveBeenCalledWith(STORAGE_KEY);
+	expect(removeItemSpy).toHaveBeenCalledWith(STORAGE_KEY)
 
-  removeItemSpy.mockRestore();
-});
+	removeItemSpy.mockRestore()
+})
 
-it("should handle error gracefully when localStorage.removeItem throws", () => {
-  const removeItemSpy = vi
-    .spyOn(Storage.prototype, "removeItem")
-    .mockImplementation(() => {
-      throw new Error("Storage access error");
-    });
-  const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+it('should handle error gracefully when localStorage.removeItem throws', () => {
+	const removeItemSpy = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+		throw new Error('Storage access error')
+	})
+	const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-  expect(() => {
-    clearPersistedState(STORAGE_KEY);
-  }).not.toThrow();
+	expect(() => {
+		clearPersistedState(STORAGE_KEY)
+	}).not.toThrow()
 
-  expect(consoleSpy).toHaveBeenCalled();
-  expect(removeItemSpy).toHaveBeenCalledWith(STORAGE_KEY);
+	expect(consoleSpy).toHaveBeenCalled()
+	expect(removeItemSpy).toHaveBeenCalledWith(STORAGE_KEY)
 
-  removeItemSpy.mockRestore();
-  consoleSpy.mockRestore();
-});
+	removeItemSpy.mockRestore()
+	consoleSpy.mockRestore()
+})

@@ -89,19 +89,19 @@ pnpm add @reduxjs/toolkit react-redux
 **Location:** `src/features/pokemon-list/infrastructure/redux/slices/listPreferencesSlice.ts`
 
 ```typescript
-import { createSlice } from "@reduxjs/toolkit";
+import { createSlice } from '@reduxjs/toolkit'
 
 /**
  * State for Pokemon list preferences
  * Only contains UI state, NOT business logic
  */
 interface ListPreferencesState {
-  sortByHeight: boolean;
+	sortByHeight: boolean
 }
 
 const initialState: ListPreferencesState = {
-  sortByHeight: false,
-};
+	sortByHeight: false
+}
 
 /**
  * Slice for handling list display preferences
@@ -109,36 +109,35 @@ const initialState: ListPreferencesState = {
  * NOT responsibility: Sorting logic (that goes in the ViewModel)
  */
 export const listPreferencesSlice = createSlice({
-  name: "listPreferences",
-  initialState,
-  reducers: {
-    /**
-     * Toggle the "Sort by height" checkbox state
-     */
-    toggleSortByHeight: (state) => {
-      state.sortByHeight = !state.sortByHeight;
-    },
+	name: 'listPreferences',
+	initialState,
+	reducers: {
+		/**
+		 * Toggle the "Sort by height" checkbox state
+		 */
+		toggleSortByHeight: (state) => {
+			state.sortByHeight = !state.sortByHeight
+		},
 
-    /**
-     * Explicitly set the state (useful for tests)
-     */
-    setSortByHeight: (state, action) => {
-      state.sortByHeight = action.payload;
-    },
+		/**
+		 * Explicitly set the state (useful for tests)
+		 */
+		setSortByHeight: (state, action) => {
+			state.sortByHeight = action.payload
+		},
 
-    /**
-     * Reset to default values
-     */
-    resetPreferences: () => initialState,
-  },
-});
+		/**
+		 * Reset to default values
+		 */
+		resetPreferences: () => initialState
+	}
+})
 
 // Export actions
-export const { toggleSortByHeight, setSortByHeight, resetPreferences } =
-  listPreferencesSlice.actions;
+export const { toggleSortByHeight, setSortByHeight, resetPreferences } = listPreferencesSlice.actions
 
 // Export reducer
-export default listPreferencesSlice.reducer;
+export default listPreferencesSlice.reducer
 ```
 
 **✅ Principles applied:**
@@ -155,20 +154,19 @@ export default listPreferencesSlice.reducer;
 **Location:** `src/features/pokemon-list/infrastructure/redux/selectors/listPreferencesSelectors.ts`
 
 ```typescript
-import { RootState } from "../../../../../infrastructure/redux/store";
+import { RootState } from '../../../../../infrastructure/redux/store'
 
 /**
  * Selector to get the sortByHeight state
  * Allows components to subscribe only to this part of the state
  */
-export const selectSortByHeight = (state: RootState): boolean =>
-  state.listPreferences.sortByHeight;
+export const selectSortByHeight = (state: RootState): boolean => state.listPreferences.sortByHeight
 
 /**
  * Selector to get all preferences
  * Useful if we add more preferences in the future
  */
-export const selectAllPreferences = (state: RootState) => state.listPreferences;
+export const selectAllPreferences = (state: RootState) => state.listPreferences
 ```
 
 **✅ Principles applied:**
@@ -184,8 +182,8 @@ export const selectAllPreferences = (state: RootState) => state.listPreferences;
 **Location:** `src/infrastructure/redux/rootReducer.ts`
 
 ```typescript
-import { combineReducers } from "@reduxjs/toolkit";
-import listPreferencesReducer from "../../features/pokemon-list/infrastructure/redux/slices/listPreferencesSlice";
+import { combineReducers } from '@reduxjs/toolkit'
+import listPreferencesReducer from '../../features/pokemon-list/infrastructure/redux/slices/listPreferencesSlice'
 
 /**
  * Root reducer that combines all slices from the application
@@ -195,13 +193,13 @@ import listPreferencesReducer from "../../features/pokemon-list/infrastructure/r
  * - etc.
  */
 const rootReducer = combineReducers({
-  listPreferences: listPreferencesReducer,
-  // Future slices:
-  // comparison: comparisonReducer,
-  // filters: filtersReducer,
-});
+	listPreferences: listPreferencesReducer
+	// Future slices:
+	// comparison: comparisonReducer,
+	// filters: filtersReducer,
+})
 
-export default rootReducer;
+export default rootReducer
 ```
 
 ---
@@ -211,13 +209,13 @@ export default rootReducer;
 **Location:** `src/infrastructure/redux/middleware/localStorageMiddleware.ts`
 
 ```typescript
-import { Middleware } from "@reduxjs/toolkit";
-import { RootState } from "../store";
+import { Middleware } from '@reduxjs/toolkit'
+import { RootState } from '../store'
 
 /**
  * Key for storing state in localStorage
  */
-const STORAGE_KEY = "pokemon-app-preferences";
+const STORAGE_KEY = 'pokemon-app-preferences'
 
 /**
  * Custom middleware to sync Redux state with localStorage
@@ -233,77 +231,76 @@ const STORAGE_KEY = "pokemon-app-preferences";
  * - Easy to debug
  * - Easy to test
  */
-export const localStorageMiddleware: Middleware<{}, RootState> =
-  (store) => (next) => (action) => {
-    // 1. First, let the action pass to the reducer
-    const result = next(action);
+export const localStorageMiddleware: Middleware<{}, RootState> = (store) => (next) => (action) => {
+	// 1. First, let the action pass to the reducer
+	const result = next(action)
 
-    // 2. After state updates, persist if necessary
-    if (action.type?.startsWith("listPreferences/")) {
-      try {
-        // Get the updated state
-        const state = store.getState();
+	// 2. After state updates, persist if necessary
+	if (action.type?.startsWith('listPreferences/')) {
+		try {
+			// Get the updated state
+			const state = store.getState()
 
-        // Serialize and save to localStorage
-        const dataToSave = {
-          listPreferences: state.listPreferences,
-          _timestamp: new Date().toISOString(), // For debugging
-        };
+			// Serialize and save to localStorage
+			const dataToSave = {
+				listPreferences: state.listPreferences,
+				_timestamp: new Date().toISOString() // For debugging
+			}
 
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
+			localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave))
 
-        // Log in development (optional)
-        if (process.env.NODE_ENV === "development") {
-          console.log("💾 State persisted to localStorage:", dataToSave);
-        }
-      } catch (error) {
-        // Fail silently if localStorage is unavailable
-        console.error("Failed to save to localStorage:", error);
-      }
-    }
+			// Log in development (optional)
+			if (process.env.NODE_ENV === 'development') {
+				console.log('💾 State persisted to localStorage:', dataToSave)
+			}
+		} catch (error) {
+			// Fail silently if localStorage is unavailable
+			console.error('Failed to save to localStorage:', error)
+		}
+	}
 
-    return result;
-  };
+	return result
+}
 
 /**
  * Helper function to load initial state from localStorage
  * Called once when creating the store
  */
 export const loadStateFromLocalStorage = (): Partial<RootState> | undefined => {
-  try {
-    const serializedState = localStorage.getItem(STORAGE_KEY);
+	try {
+		const serializedState = localStorage.getItem(STORAGE_KEY)
 
-    if (serializedState === null) {
-      return undefined; // No saved state
-    }
+		if (serializedState === null) {
+			return undefined // No saved state
+		}
 
-    const parsedState = JSON.parse(serializedState);
+		const parsedState = JSON.parse(serializedState)
 
-    // Log in development (optional)
-    if (process.env.NODE_ENV === "development") {
-      console.log("📂 State loaded from localStorage:", parsedState);
-    }
+		// Log in development (optional)
+		if (process.env.NODE_ENV === 'development') {
+			console.log('📂 State loaded from localStorage:', parsedState)
+		}
 
-    // Return only the parts we care about
-    return {
-      listPreferences: parsedState.listPreferences,
-    };
-  } catch (error) {
-    console.error("Failed to load from localStorage:", error);
-    return undefined;
-  }
-};
+		// Return only the parts we care about
+		return {
+			listPreferences: parsedState.listPreferences
+		}
+	} catch (error) {
+		console.error('Failed to load from localStorage:', error)
+		return undefined
+	}
+}
 
 /**
  * Helper function to clear localStorage (useful for testing or reset)
  */
 export const clearPersistedState = (): void => {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch (error) {
-    console.error("Failed to clear localStorage:", error);
-  }
-};
+	try {
+		localStorage.removeItem(STORAGE_KEY)
+	} catch (error) {
+		console.error('Failed to clear localStorage:', error)
+	}
+}
 ```
 
 **✅ Principles applied:**
@@ -335,40 +332,36 @@ export const clearPersistedState = (): void => {
 **Location:** `src/infrastructure/redux/store.ts`
 
 ```typescript
-import { configureStore } from "@reduxjs/toolkit";
-import rootReducer from "./rootReducer";
-import {
-  localStorageMiddleware,
-  loadStateFromLocalStorage,
-} from "./middleware/localStorageMiddleware";
+import { configureStore } from '@reduxjs/toolkit'
+import rootReducer from './rootReducer'
+import { localStorageMiddleware, loadStateFromLocalStorage } from './middleware/localStorageMiddleware'
 
 /**
  * Load initial state from localStorage (if it exists)
  */
-const preloadedState = loadStateFromLocalStorage();
+const preloadedState = loadStateFromLocalStorage()
 
 /**
  * Redux store with custom middleware
  */
 export const store = configureStore({
-  reducer: rootReducer,
+	reducer: rootReducer,
 
-  // ✅ Initial state loaded from localStorage
-  preloadedState,
+	// ✅ Initial state loaded from localStorage
+	preloadedState,
 
-  // ✅ Add custom middleware
-  middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware().concat(localStorageMiddleware), // Our middleware at the end
+	// ✅ Add custom middleware
+	middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(localStorageMiddleware), // Our middleware at the end
 
-  // DevTools only in development
-  devTools: process.env.NODE_ENV !== "production",
-});
+	// DevTools only in development
+	devTools: process.env.NODE_ENV !== 'production'
+})
 
 /**
  * Types for TypeScript
  */
-export type RootState = ReturnType<typeof store.getState>;
-export type AppDispatch = typeof store.dispatch;
+export type RootState = ReturnType<typeof store.getState>
+export type AppDispatch = typeof store.dispatch
 ```
 
 **✅ Configuration explained:**
@@ -422,20 +415,20 @@ export type AppDispatch = typeof store.dispatch;
 **Location:** `src/infrastructure/redux/hooks.ts`
 
 ```typescript
-import { useDispatch, useSelector } from "react-redux";
-import type { RootState, AppDispatch } from "./store";
+import { useDispatch, useSelector } from 'react-redux'
+import type { RootState, AppDispatch } from './store'
 
 /**
  * Typed hook for useDispatch
  * Usage: const dispatch = useAppDispatch();
  */
-export const useAppDispatch = useDispatch.withTypes<AppDispatch>();
+export const useAppDispatch = useDispatch.withTypes<AppDispatch>()
 
 /**
  * Typed hook for useSelector
  * Usage: const value = useAppSelector(state => state.x);
  */
-export const useAppSelector = useSelector.withTypes<RootState>();
+export const useAppSelector = useSelector.withTypes<RootState>()
 ```
 
 **✅ Why typed hooks:**
@@ -451,18 +444,18 @@ export const useAppSelector = useSelector.withTypes<RootState>();
 **Location:** `src/features/pokemon-list/infrastructure/react/hooks/usePokemonList.ts`
 
 ```typescript
-import { useState, useEffect, useMemo } from "react";
-import { PokemonListItem } from "../../../domain/entities/PokemonListItem";
-import { PokemonListViewModel } from "../../../application/view-models/PokemonListViewModel";
-import { HttpPokemonRepository } from "../../http/HttpPokemonRepository";
-import { FetchHttpClient } from "../../../../../infrastructure/client/fetch/FetchHttpClient";
-import { useAppSelector } from "../../../../../infrastructure/redux/hooks";
-import { selectSortByHeight } from "../../redux/selectors/listPreferencesSelectors";
+import { useState, useEffect, useMemo } from 'react'
+import { PokemonListItem } from '../../../domain/entities/PokemonListItem'
+import { PokemonListViewModel } from '../../../application/view-models/PokemonListViewModel'
+import { HttpPokemonRepository } from '../../http/HttpPokemonRepository'
+import { FetchHttpClient } from '../../../../../infrastructure/client/fetch/FetchHttpClient'
+import { useAppSelector } from '../../../../../infrastructure/redux/hooks'
+import { selectSortByHeight } from '../../redux/selectors/listPreferencesSelectors'
 
 interface UsePokemonListResult {
-  pokemonList: PokemonListItem[];
-  isLoading: boolean;
-  isError: boolean;
+	pokemonList: PokemonListItem[]
+	isLoading: boolean
+	isError: boolean
 }
 
 /**
@@ -471,72 +464,63 @@ interface UsePokemonListResult {
  * Uses ViewModel for sorting logic
  */
 function usePokemonList(selectedType: string): UsePokemonListResult {
-  const [pokemonList, setPokemonList] = useState<PokemonListItem[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [isError, setIsError] = useState<boolean>(false);
+	const [pokemonList, setPokemonList] = useState<PokemonListItem[]>([])
+	const [isLoading, setIsLoading] = useState<boolean>(false)
+	const [isError, setIsError] = useState<boolean>(false)
 
-  // ✅ Read state from Redux (persists between reloads)
-  const sortByHeight = useAppSelector(selectSortByHeight);
+	// ✅ Read state from Redux (persists between reloads)
+	const sortByHeight = useAppSelector(selectSortByHeight)
 
-  // Setup infrastructure (no changes)
-  const httpClient = useMemo(
-    () => new FetchHttpClient("https://pokeapi.co/api/v2/"),
-    []
-  );
+	// Setup infrastructure (no changes)
+	const httpClient = useMemo(() => new FetchHttpClient('https://pokeapi.co/api/v2/'), [])
 
-  const repository = useMemo(
-    () => new HttpPokemonRepository(httpClient),
-    [httpClient]
-  );
+	const repository = useMemo(() => new HttpPokemonRepository(httpClient), [httpClient])
 
-  const viewModel = useMemo(
-    () => new PokemonListViewModel(repository),
-    [repository]
-  );
+	const viewModel = useMemo(() => new PokemonListViewModel(repository), [repository])
 
-  // ✅ Fetch data and apply sorting if enabled
-  useEffect(() => {
-    if (!selectedType) {
-      setPokemonList([]);
-      setIsLoading(false);
-      setIsError(false);
-      return;
-    }
+	// ✅ Fetch data and apply sorting if enabled
+	useEffect(() => {
+		if (!selectedType) {
+			setPokemonList([])
+			setIsLoading(false)
+			setIsError(false)
+			return
+		}
 
-    const fetchData = async () => {
-      setIsLoading(true);
-      setIsError(false);
+		const fetchData = async () => {
+			setIsLoading(true)
+			setIsError(false)
 
-      try {
-        // 1. Load data from ViewModel
-        let result = await viewModel.loadPokemonList(selectedType);
+			try {
+				// 1. Load data from ViewModel
+				let result = await viewModel.loadPokemonList(selectedType)
 
-        // 2. ✅ Apply sorting if enabled in Redux
-        if (sortByHeight) {
-          result = viewModel.sortPokemonListByHeight(result);
-        }
+				// 2. ✅ Apply sorting if enabled in Redux
+				if (sortByHeight) {
+					result = viewModel.sortPokemonListByHeight(result)
+				}
 
-        setPokemonList(result);
-      } catch (error) {
-        console.error("Error fetching pokemon list:", error);
-        setPokemonList([]);
-        setIsError(true);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+				setPokemonList(result)
+			} catch (error) {
+				console.error('Error fetching pokemon list:', error)
+				setPokemonList([])
+				setIsError(true)
+			} finally {
+				setIsLoading(false)
+			}
+		}
 
-    fetchData();
-  }, [selectedType, sortByHeight, viewModel]); // ✅ sortByHeight as dependency
+		fetchData()
+	}, [selectedType, sortByHeight, viewModel]) // ✅ sortByHeight as dependency
 
-  return {
-    pokemonList,
-    isLoading,
-    isError,
-  };
+	return {
+		pokemonList,
+		isLoading,
+		isError
+	}
 }
 
-export default usePokemonList;
+export default usePokemonList
 ```
 
 **✅ Changes applied:**
@@ -794,113 +778,103 @@ export default App;
 **Location:** `src/infrastructure/redux/middleware/__tests__/localStorageMiddleware.test.ts`
 
 ```typescript
-import { configureStore } from "@reduxjs/toolkit";
-import {
-  localStorageMiddleware,
-  loadStateFromLocalStorage,
-  clearPersistedState,
-} from "../localStorageMiddleware";
-import listPreferencesReducer, {
-  toggleSortByHeight,
-} from "../../../../features/pokemon-list/infrastructure/redux/slices/listPreferencesSlice";
+import { configureStore } from '@reduxjs/toolkit'
+import { localStorageMiddleware, loadStateFromLocalStorage, clearPersistedState } from '../localStorageMiddleware'
+import listPreferencesReducer, { toggleSortByHeight } from '../../../../features/pokemon-list/infrastructure/redux/slices/listPreferencesSlice'
 
-let store: any;
+let store: any
 
 beforeEach(() => {
-  // Clear localStorage before each test
-  localStorage.clear();
-  clearPersistedState();
+	// Clear localStorage before each test
+	localStorage.clear()
+	clearPersistedState()
 
-  // Create store with middleware
-  store = configureStore({
-    reducer: {
-      listPreferences: listPreferencesReducer,
-    },
-    middleware: (getDefaultMiddleware) =>
-      getDefaultMiddleware().concat(localStorageMiddleware),
-  });
-});
+	// Create store with middleware
+	store = configureStore({
+		reducer: {
+			listPreferences: listPreferencesReducer
+		},
+		middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(localStorageMiddleware)
+	})
+})
 
 afterEach(() => {
-  localStorage.clear();
-});
+	localStorage.clear()
+})
 
-it("should save state to localStorage when listPreferences action is dispatched", () => {
-  // Dispatch action
-  store.dispatch(toggleSortByHeight());
+it('should save state to localStorage when listPreferences action is dispatched', () => {
+	// Dispatch action
+	store.dispatch(toggleSortByHeight())
 
-  // Verify it was saved to localStorage
-  const saved = localStorage.getItem("pokemon-app-preferences");
-  expect(saved).not.toBeNull();
+	// Verify it was saved to localStorage
+	const saved = localStorage.getItem('pokemon-app-preferences')
+	expect(saved).not.toBeNull()
 
-  const parsed = JSON.parse(saved!);
-  expect(parsed.listPreferences.sortByHeight).toBe(true);
-  expect(parsed._timestamp).toBeDefined();
-});
+	const parsed = JSON.parse(saved!)
+	expect(parsed.listPreferences.sortByHeight).toBe(true)
+	expect(parsed._timestamp).toBeDefined()
+})
 
-it("should not save to localStorage for non-listPreferences actions", () => {
-  // Dispatch an action that's not listPreferences
-  store.dispatch({ type: "some/other/action" });
+it('should not save to localStorage for non-listPreferences actions', () => {
+	// Dispatch an action that's not listPreferences
+	store.dispatch({ type: 'some/other/action' })
 
-  // Nothing should be in localStorage
-  const saved = localStorage.getItem("pokemon-app-preferences");
-  expect(saved).toBeNull();
-});
+	// Nothing should be in localStorage
+	const saved = localStorage.getItem('pokemon-app-preferences')
+	expect(saved).toBeNull()
+})
 
-it("should update localStorage on every listPreferences action", () => {
-  // Toggle 3 times
-  store.dispatch(toggleSortByHeight()); // true
-  store.dispatch(toggleSortByHeight()); // false
-  store.dispatch(toggleSortByHeight()); // true
+it('should update localStorage on every listPreferences action', () => {
+	// Toggle 3 times
+	store.dispatch(toggleSortByHeight()) // true
+	store.dispatch(toggleSortByHeight()) // false
+	store.dispatch(toggleSortByHeight()) // true
 
-  // Verify final state
-  const saved = localStorage.getItem("pokemon-app-preferences");
-  const parsed = JSON.parse(saved!);
-  expect(parsed.listPreferences.sortByHeight).toBe(true);
-});
+	// Verify final state
+	const saved = localStorage.getItem('pokemon-app-preferences')
+	const parsed = JSON.parse(saved!)
+	expect(parsed.listPreferences.sortByHeight).toBe(true)
+})
 
-it("should return undefined if no state in localStorage", () => {
-  const loaded = loadStateFromLocalStorage();
-  expect(loaded).toBeUndefined();
-});
+it('should return undefined if no state in localStorage', () => {
+	const loaded = loadStateFromLocalStorage()
+	expect(loaded).toBeUndefined()
+})
 
-it("should load state from localStorage", () => {
-  // Save state manually
-  const mockState = {
-    listPreferences: { sortByHeight: true },
-    _timestamp: new Date().toISOString(),
-  };
-  localStorage.setItem("pokemon-app-preferences", JSON.stringify(mockState));
+it('should load state from localStorage', () => {
+	// Save state manually
+	const mockState = {
+		listPreferences: { sortByHeight: true },
+		_timestamp: new Date().toISOString()
+	}
+	localStorage.setItem('pokemon-app-preferences', JSON.stringify(mockState))
 
-  // Load state
-  const loaded = loadStateFromLocalStorage();
-  expect(loaded).toEqual({
-    listPreferences: { sortByHeight: true },
-  });
-});
+	// Load state
+	const loaded = loadStateFromLocalStorage()
+	expect(loaded).toEqual({
+		listPreferences: { sortByHeight: true }
+	})
+})
 
-it("should return undefined if localStorage data is corrupted", () => {
-  // Save invalid JSON
-  localStorage.setItem("pokemon-app-preferences", "invalid json");
+it('should return undefined if localStorage data is corrupted', () => {
+	// Save invalid JSON
+	localStorage.setItem('pokemon-app-preferences', 'invalid json')
 
-  const loaded = loadStateFromLocalStorage();
-  expect(loaded).toBeUndefined();
-});
+	const loaded = loadStateFromLocalStorage()
+	expect(loaded).toBeUndefined()
+})
 
-it("should remove state from localStorage when cleared", () => {
-  // Save something
-  localStorage.setItem(
-    "pokemon-app-preferences",
-    JSON.stringify({ test: true })
-  );
+it('should remove state from localStorage when cleared', () => {
+	// Save something
+	localStorage.setItem('pokemon-app-preferences', JSON.stringify({ test: true }))
 
-  // Clear
-  clearPersistedState();
+	// Clear
+	clearPersistedState()
 
-  // Verify it was deleted
-  const saved = localStorage.getItem("pokemon-app-preferences");
-  expect(saved).toBeNull();
-});
+	// Verify it was deleted
+	const saved = localStorage.getItem('pokemon-app-preferences')
+	expect(saved).toBeNull()
+})
 ```
 
 ---
@@ -910,49 +884,43 @@ it("should remove state from localStorage when cleared", () => {
 **Location:** `src/features/pokemon-list/infrastructure/redux/slices/__tests__/listPreferencesSlice.test.ts`
 
 ```typescript
-import listPreferencesReducer, {
-  toggleSortByHeight,
-  setSortByHeight,
-  resetPreferences,
-} from "../listPreferencesSlice";
+import listPreferencesReducer, { toggleSortByHeight, setSortByHeight, resetPreferences } from '../listPreferencesSlice'
 
 const initialState = {
-  sortByHeight: false,
-};
+	sortByHeight: false
+}
 
-it("should return initial state", () => {
-  expect(listPreferencesReducer(undefined, { type: "unknown" })).toEqual(
-    initialState
-  );
-});
+it('should return initial state', () => {
+	expect(listPreferencesReducer(undefined, { type: 'unknown' })).toEqual(initialState)
+})
 
-it("should toggle sortByHeight from false to true", () => {
-  const actual = listPreferencesReducer(initialState, toggleSortByHeight());
-  expect(actual.sortByHeight).toBe(true);
-});
+it('should toggle sortByHeight from false to true', () => {
+	const actual = listPreferencesReducer(initialState, toggleSortByHeight())
+	expect(actual.sortByHeight).toBe(true)
+})
 
-it("should toggle sortByHeight from true to false", () => {
-  const previousState = { sortByHeight: true };
-  const actual = listPreferencesReducer(previousState, toggleSortByHeight());
-  expect(actual.sortByHeight).toBe(false);
-});
+it('should toggle sortByHeight from true to false', () => {
+	const previousState = { sortByHeight: true }
+	const actual = listPreferencesReducer(previousState, toggleSortByHeight())
+	expect(actual.sortByHeight).toBe(false)
+})
 
-it("should set sortByHeight to true", () => {
-  const actual = listPreferencesReducer(initialState, setSortByHeight(true));
-  expect(actual.sortByHeight).toBe(true);
-});
+it('should set sortByHeight to true', () => {
+	const actual = listPreferencesReducer(initialState, setSortByHeight(true))
+	expect(actual.sortByHeight).toBe(true)
+})
 
-it("should set sortByHeight to false", () => {
-  const previousState = { sortByHeight: true };
-  const actual = listPreferencesReducer(previousState, setSortByHeight(false));
-  expect(actual.sortByHeight).toBe(false);
-});
+it('should set sortByHeight to false', () => {
+	const previousState = { sortByHeight: true }
+	const actual = listPreferencesReducer(previousState, setSortByHeight(false))
+	expect(actual.sortByHeight).toBe(false)
+})
 
-it("should reset to initial state", () => {
-  const previousState = { sortByHeight: true };
-  const actual = listPreferencesReducer(previousState, resetPreferences());
-  expect(actual).toEqual(initialState);
-});
+it('should reset to initial state', () => {
+	const previousState = { sortByHeight: true }
+	const actual = listPreferencesReducer(previousState, resetPreferences())
+	expect(actual).toEqual(initialState)
+})
 ```
 
 ---
@@ -962,27 +930,24 @@ it("should reset to initial state", () => {
 **Location:** `src/features/pokemon-list/infrastructure/redux/selectors/__tests__/listPreferencesSelectors.test.ts`
 
 ```typescript
-import {
-  selectSortByHeight,
-  selectAllPreferences,
-} from "../listPreferencesSelectors";
-import { RootState } from "../../../../../../infrastructure/redux/store";
+import { selectSortByHeight, selectAllPreferences } from '../listPreferencesSelectors'
+import { RootState } from '../../../../../../infrastructure/redux/store'
 
 const mockState: RootState = {
-  listPreferences: {
-    sortByHeight: true,
-  },
-};
+	listPreferences: {
+		sortByHeight: true
+	}
+}
 
-it("should select sortByHeight", () => {
-  expect(selectSortByHeight(mockState)).toBe(true);
-});
+it('should select sortByHeight', () => {
+	expect(selectSortByHeight(mockState)).toBe(true)
+})
 
-it("should select all preferences", () => {
-  expect(selectAllPreferences(mockState)).toEqual({
-    sortByHeight: true,
-  });
-});
+it('should select all preferences', () => {
+	expect(selectAllPreferences(mockState)).toEqual({
+		sortByHeight: true
+	})
+})
 ```
 
 ---
@@ -1072,10 +1037,10 @@ it('should not apply sorting when sortByHeight is false', async () => {
 
 ```json
 {
-  "listPreferences": {
-    "sortByHeight": true
-  },
-  "_timestamp": "2025-10-24T10:30:00.000Z"
+	"listPreferences": {
+		"sortByHeight": true
+	},
+	"_timestamp": "2025-10-24T10:30:00.000Z"
 }
 ```
 
@@ -1126,11 +1091,10 @@ it('should not apply sorting when sortByHeight is false', async () => {
 
 ```typescript
 export const store = configureStore({
-  reducer: rootReducer,
-  preloadedState: loadStateFromLocalStorage(),
-  middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware().concat(localStorageMiddleware), // ✅ Must be here
-});
+	reducer: rootReducer,
+	preloadedState: loadStateFromLocalStorage(),
+	middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(localStorageMiddleware) // ✅ Must be here
+})
 ```
 
 2. Check console for middleware logs (in development):
@@ -1148,7 +1112,7 @@ export const store = configureStore({
 
 ```javascript
 // In browser console
-localStorage.clear();
+localStorage.clear()
 ```
 
 ---
@@ -1165,9 +1129,9 @@ localStorage.clear();
 
 ```typescript
 export const store = configureStore({
-  reducer: rootReducer,
-  devTools: process.env.NODE_ENV !== "production", // ✅ Must be true in dev
-});
+	reducer: rootReducer,
+	devTools: process.env.NODE_ENV !== 'production' // ✅ Must be true in dev
+})
 ```
 
 ---
@@ -1182,18 +1146,18 @@ export const store = configureStore({
 
 ```typescript
 // infrastructure/redux/hooks.ts
-export const useAppDispatch = useDispatch.withTypes<AppDispatch>();
-export const useAppSelector = useSelector.withTypes<RootState>();
+export const useAppDispatch = useDispatch.withTypes<AppDispatch>()
+export const useAppSelector = useSelector.withTypes<RootState>()
 ```
 
 2. Import typed hooks (not from react-redux directly):
 
 ```typescript
 // ❌ Don't use these
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch, useSelector } from 'react-redux'
 
 // ✅ Use these
-import { useAppDispatch, useAppSelector } from "../infrastructure/redux/hooks";
+import { useAppDispatch, useAppSelector } from '../infrastructure/redux/hooks'
 ```
 
 ---
@@ -1207,17 +1171,16 @@ import { useAppDispatch, useAppSelector } from "../infrastructure/redux/hooks";
 Verify middleware filters correctly:
 
 ```typescript
-export const localStorageMiddleware: Middleware<{}, RootState> =
-  (store) => (next) => (action) => {
-    const result = next(action);
+export const localStorageMiddleware: Middleware<{}, RootState> = (store) => (next) => (action) => {
+	const result = next(action)
 
-    // ✅ Only persist if action starts with 'listPreferences/'
-    if (action.type?.startsWith("listPreferences/")) {
-      // ... save to localStorage
-    }
+	// ✅ Only persist if action starts with 'listPreferences/'
+	if (action.type?.startsWith('listPreferences/')) {
+		// ... save to localStorage
+	}
 
-    return result;
-  };
+	return result
+}
 ```
 
 ---
@@ -1233,7 +1196,7 @@ export const localStorageMiddleware: Middleware<{}, RootState> =
 ```javascript
 // In browser console
 for (let key in localStorage) {
-  console.log(key, localStorage.getItem(key).length);
+	console.log(key, localStorage.getItem(key).length)
 }
 ```
 
@@ -1253,21 +1216,20 @@ for (let key in localStorage) {
 1. Verify `preloadedState` is passed correctly:
 
 ```typescript
-const preloadedState = loadStateFromLocalStorage();
+const preloadedState = loadStateFromLocalStorage()
 
 export const store = configureStore({
-  reducer: rootReducer,
-  preloadedState, // ✅ Must be here
-  middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware().concat(localStorageMiddleware),
-});
+	reducer: rootReducer,
+	preloadedState, // ✅ Must be here
+	middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(localStorageMiddleware)
+})
 ```
 
 2. Verify selector reads from store:
 
 ```typescript
-const sortByHeight = useAppSelector(selectSortByHeight);
-console.log("sortByHeight from Redux:", sortByHeight);
+const sortByHeight = useAppSelector(selectSortByHeight)
+console.log('sortByHeight from Redux:', sortByHeight)
 ```
 
 3. Verify component uses correct value:
@@ -1450,10 +1412,10 @@ Once "Sort by height" persistence is implemented, you can extend Redux for:
 
 ```typescript
 interface ListPreferencesState {
-  sortByHeight: boolean;
-  heightRangeMin: number; // ✅ New
-  heightRangeMax: number; // ✅ New
-  searchQuery: string; // ✅ New
+	sortByHeight: boolean
+	heightRangeMin: number // ✅ New
+	heightRangeMax: number // ✅ New
+	searchQuery: string // ✅ New
 }
 ```
 
@@ -1462,8 +1424,8 @@ interface ListPreferencesState {
 ```typescript
 // New slice
 interface ComparisonState {
-  selectedIds: string[];
-  pokemonData: Record<string, PokemonListItem>;
+	selectedIds: string[]
+	pokemonData: Record<string, PokemonListItem>
 }
 ```
 
@@ -1472,8 +1434,8 @@ interface ComparisonState {
 ```typescript
 // New slice
 interface ThemeState {
-  mode: "light" | "dark";
-  accentColor: string;
+	mode: 'light' | 'dark'
+	accentColor: string
 }
 ```
 

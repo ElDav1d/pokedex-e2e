@@ -1,2 +1,2 @@
-export { renderStatsChart } from "./renderStatsChart";
-export type { StatsChartConfig } from "./renderStatsChart";
+export { renderStatsChart } from './renderStatsChart'
+export type { StatsChartConfig } from './renderStatsChart'

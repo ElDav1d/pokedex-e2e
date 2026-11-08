@@ -1,2 +1,2 @@
-export { PokemonDetail } from "./PokemonDetail";
-export { EvolutionChain } from "./EvolutionChain";
+export { PokemonDetail } from './PokemonDetail'
+export { EvolutionChain } from './EvolutionChain'

@@ -131,23 +131,23 @@ Entities are **classes** (not interfaces) to encapsulate behavior alongside data
 ```typescript
 // ✅ Rich entity encapsulates behavior
 export class PokemonListItem {
-  constructor(
-    public readonly id: string,
-    public readonly name: string,
-    public height: number,
-    public imageUrl: string
-  ) {}
+	constructor(
+		public readonly id: string,
+		public readonly name: string,
+		public height: number,
+		public imageUrl: string
+	) {}
 
-  // Behavior lives in the entity
-  getSizeCategory(): "small" | "medium" | "large" {
-    if (this.height < 10) return "small";
-    if (this.height <= 20) return "medium";
-    return "large";
-  }
+	// Behavior lives in the entity
+	getSizeCategory(): 'small' | 'medium' | 'large' {
+		if (this.height < 10) return 'small'
+		if (this.height <= 20) return 'medium'
+		return 'large'
+	}
 
-  isBossTier(): boolean {
-    return this.height > 30;
-  }
+	isBossTier(): boolean {
+		return this.height > 30
+	}
 }
 ```
 
@@ -166,12 +166,12 @@ export class PokemonListItem {
 ```typescript
 // Pure domain logic test, no framework needed
 // (This example shows testing a rich entity - only write if entity HAS behavior)
-it("should classify large pokemon correctly", () => {
-  const onix = new PokemonListItem("3", "onix", 88, "img.png");
+it('should classify large pokemon correctly', () => {
+	const onix = new PokemonListItem('3', 'onix', 88, 'img.png')
 
-  expect(onix.getSizeCategory()).toBe("large");
-  expect(onix.isBossTier()).toBe(true);
-});
+	expect(onix.getSizeCategory()).toBe('large')
+	expect(onix.isBossTier()).toBe(true)
+})
 ```
 
 **⚠️ Important**: This test only exists if `getSizeCategory()` and `isBossTier()` methods exist on the entity. Currently, project entities are simple data containers with no such methods, so no domain tests exist.
@@ -247,47 +247,43 @@ Shared infrastructure (`/src/infrastructure/`) must NEVER know about specific fe
 ```typescript
 // ❌ BAD: Infrastructure knows about 'listPreferences' feature
 export const middleware = (store) => (next) => (action) => {
-  const result = next(action);
-  if (action.type?.startsWith("listPreferences/")) {
-    // ← Hard-coded feature name
-    const dataToSave = {
-      listPreferences: store.getState().listPreferences, // ← Feature-specific
-    };
-    localStorage.setItem(key, JSON.stringify(dataToSave));
-  }
-  return result;
-};
+	const result = next(action)
+	if (action.type?.startsWith('listPreferences/')) {
+		// ← Hard-coded feature name
+		const dataToSave = {
+			listPreferences: store.getState().listPreferences // ← Feature-specific
+		}
+		localStorage.setItem(key, JSON.stringify(dataToSave))
+	}
+	return result
+}
 
 // ✅ GOOD: Infrastructure accepts configuration from feature layer
 export const createPersistenceMiddleware = (config: {
-  storageKey: string;
-  slicesToPersist: string[]; // Features decide what to persist
+	storageKey: string
+	slicesToPersist: string[] // Features decide what to persist
 }) => {
-  return (store) => (next) => (action) => {
-    const result = next(action);
-    if (
-      config.slicesToPersist.some((slice) =>
-        action.type?.startsWith(`${slice}/`)
-      )
-    ) {
-      const dataToSave = config.slicesToPersist.reduce(
-        (acc, slice) => ({
-          ...acc,
-          [slice]: store.getState()[slice],
-        }),
-        {}
-      );
-      localStorage.setItem(config.storageKey, JSON.stringify(dataToSave));
-    }
-    return result;
-  };
-};
+	return (store) => (next) => (action) => {
+		const result = next(action)
+		if (config.slicesToPersist.some((slice) => action.type?.startsWith(`${slice}/`))) {
+			const dataToSave = config.slicesToPersist.reduce(
+				(acc, slice) => ({
+					...acc,
+					[slice]: store.getState()[slice]
+				}),
+				{}
+			)
+			localStorage.setItem(config.storageKey, JSON.stringify(dataToSave))
+		}
+		return result
+	}
+}
 
 // Feature layer configures infrastructure
 const persistenceMiddleware = createPersistenceMiddleware({
-  storageKey: "__pokemon-dashboard__",
-  slicesToPersist: ["listPreferences"],
-});
+	storageKey: '__pokemon-dashboard__',
+	slicesToPersist: ['listPreferences']
+})
 ```
 
 **Why this matters:**
@@ -324,21 +320,21 @@ src/features/{feature-name}/
 
 ```typescript
 // domain/entities/index.ts
-export { PokemonDetail } from "./PokemonDetail";
-export { EvolutionChain } from "./EvolutionChain";
+export { PokemonDetail } from './PokemonDetail'
+export { EvolutionChain } from './EvolutionChain'
 
 // domain/value-objects/index.ts
-export { PokemonStat } from "./PokemonStat";
-export { PokemonReference } from "./PokemonReference";
+export { PokemonStat } from './PokemonStat'
+export { PokemonReference } from './PokemonReference'
 
 // domain/ports/index.ts (use `export type` for interfaces)
-export type { PokemonDetailRepository } from "./PokemonDetailRepository";
+export type { PokemonDetailRepository } from './PokemonDetailRepository'
 
 // domain/index.ts (aggregates all sublayers)
-export * from "./entities";
-export * from "./value-objects";
-export * from "./ports";
-export * from "./constants";
+export * from './entities'
+export * from './value-objects'
+export * from './ports'
+export * from './constants'
 ```
 
 **Benefits:**
@@ -369,21 +365,23 @@ Consistent naming patterns prevent confusion and improve code maintainability. F
 **Examples:**
 
 ✅ **Correct:**
+
 ```typescript
 // infrastructure/http/dto/PokemonDTO.ts
 export interface RawPokemonItem {
-  id: number;
-  name: string;
-  height: number;
+	id: number
+	name: string
+	height: number
 }
 
 export interface RawPokemonReference {
-  name: string;
-  url: string;
+	name: string
+	url: string
 }
 ```
 
 ❌ **Incorrect:**
+
 ```typescript
 // Don't use Response suffix
 export interface PokemonDetailResponse { ... }
@@ -392,6 +390,7 @@ export interface TypeResponse { ... }
 ```
 
 **When to apply:**
+
 - All HTTP response interfaces in `infrastructure/http/dto/` directories
 - Any data structure representing raw API responses before domain mapping
 
@@ -404,6 +403,7 @@ export interface TypeResponse { ... }
 **Examples:**
 
 ✅ **Correct:**
+
 ```typescript
 interface UsePokemonListResult {
   pokemonList: PokemonListItem[];
@@ -424,6 +424,7 @@ function useSelectPokemonType(): UseSelectPokemonTypeResult { ... }
 ```
 
 ❌ **Incorrect:**
+
 ```typescript
 // Don't use I-prefix (old convention)
 interface IUsePokemonTypesReturn { ... }
@@ -434,6 +435,7 @@ interface UsePokemonListOutput { ... }
 ```
 
 **When to apply:**
+
 - All custom React hook return type interfaces
 - Located in `infrastructure/react/hooks/` directories
 
@@ -444,11 +446,13 @@ interface UsePokemonListOutput { ... }
 **Why:** Hexagonal architecture requires clear layer separation. Files at feature root violate this structure and create confusion about their purpose and dependencies.
 
 **Allowed at feature root:**
+
 - `index.ts` (public API exports)
 - `__tests__/` directory (feature-level mocks)
 - Layer directories: `domain/`, `application/`, `infrastructure/`, `ui/`
 
 **Not allowed at feature root:**
+
 - Entity files (`entities.ts`, `types.ts`)
 - Helper files (`helpers.ts`, `utils.ts`)
 - Any domain/application/infrastructure code
@@ -456,6 +460,7 @@ interface UsePokemonListOutput { ... }
 **Examples:**
 
 ✅ **Correct structure:**
+
 ```
 src/features/pokemon-detail/
 ├── index.ts                              ✅ Public API
@@ -473,6 +478,7 @@ src/features/pokemon-detail/
 ```
 
 ❌ **Incorrect structure:**
+
 ```
 src/features/pokemon-detail/
 ├── index.ts
@@ -484,11 +490,13 @@ src/features/pokemon-detail/
 ```
 
 **When to apply:**
+
 - All feature development
 - When refactoring legacy code
 - Before creating new files in a feature
 
 **How to fix violations:**
+
 - Move orphaned files to their proper layer directory
 - If the file contains domain logic → `domain/entities/` or `domain/value-objects/`
 - If the file contains DTOs → `infrastructure/http/dto/`
@@ -557,13 +565,11 @@ export const waitForList = () => {
 
 ```typescript
 // ❌ BAD: Hard-coded feature knowledge
-if (action.type.startsWith("listPreferences/")) {
+if (action.type.startsWith('listPreferences/')) {
 }
 
 // ✅ GOOD: Configurable
-if (
-  config.slicesToPersist.some((slice) => action.type.startsWith(`${slice}/`))
-) {
+if (config.slicesToPersist.some((slice) => action.type.startsWith(`${slice}/`))) {
 }
 ```
 
@@ -580,12 +586,12 @@ if (
 
 ```typescript
 // ❌ BAD: Feature-specific test data
-const SLICES_TO_PERSIST = ["listPreferences"];
-mockState = { listPreferences: { sortByHeight: true } };
+const SLICES_TO_PERSIST = ['listPreferences']
+mockState = { listPreferences: { sortByHeight: true } }
 
 // ✅ GOOD: Generic test data
-const SLICES_TO_PERSIST = ["testSlice"];
-mockState = { testSlice: { testProp: true } };
+const SLICES_TO_PERSIST = ['testSlice']
+mockState = { testSlice: { testProp: true } }
 ```
 
 **No Feature-Specific Details Check:**
@@ -613,7 +619,7 @@ mockState = { testSlice: { testProp: true } };
 
 ```typescript
 // ❌ BAD: Hard-coded dependency
-const repository = new HttpPokemonRepository();
+const repository = new HttpPokemonRepository()
 
 // ✅ GOOD: Injected dependency
 function usePokemonList(repository: PokemonRepository) {}
@@ -652,36 +658,36 @@ This ritual takes 2 minutes but prevents hours of rework.
 ```typescript
 // ❌ BAD: Over-engineered for future use
 export const slice = createSlice({
-  name: "preferences",
-  initialState: { sortByHeight: false, sortByName: false, theme: "light" },
-  reducers: {
-    toggleSortByHeight: (state) => {
-      state.sortByHeight = !state.sortByHeight;
-    },
-    toggleSortByName: (state) => {
-      state.sortByName = !state.sortByName;
-    }, // NOT NEEDED
-    setSortByHeight: (state, action) => {
-      state.sortByHeight = action.payload;
-    }, // NOT NEEDED
-    resetPreferences: () => initialState, // NOT NEEDED
-    setTheme: (state, action) => {
-      state.theme = action.payload;
-    }, // NOT NEEDED
-  },
-});
+	name: 'preferences',
+	initialState: { sortByHeight: false, sortByName: false, theme: 'light' },
+	reducers: {
+		toggleSortByHeight: (state) => {
+			state.sortByHeight = !state.sortByHeight
+		},
+		toggleSortByName: (state) => {
+			state.sortByName = !state.sortByName
+		}, // NOT NEEDED
+		setSortByHeight: (state, action) => {
+			state.sortByHeight = action.payload
+		}, // NOT NEEDED
+		resetPreferences: () => initialState, // NOT NEEDED
+		setTheme: (state, action) => {
+			state.theme = action.payload
+		} // NOT NEEDED
+	}
+})
 
 // ✅ GOOD: Only what we need NOW
 export const slice = createSlice({
-  name: "preferences",
-  initialState: { sortByHeight: false },
-  reducers: {
-    toggleSortByHeight: (state) => {
-      state.sortByHeight = !state.sortByHeight;
-    },
-    // Add more ONLY when requirements arrive
-  },
-});
+	name: 'preferences',
+	initialState: { sortByHeight: false },
+	reducers: {
+		toggleSortByHeight: (state) => {
+			state.sortByHeight = !state.sortByHeight
+		}
+		// Add more ONLY when requirements arrive
+	}
+})
 ```
 
 **When to add more:**
@@ -721,16 +727,16 @@ Located in `src/features/pokemon-list/domain/constants.ts`:
 
 ```typescript
 export const pokemonListConfig = {
-  gap: 16, // Pixels between items
-  itemHeight: 200, // Item height in pixels
-  overscan: 5, // Extra items rendered outside viewport
-};
+	gap: 16, // Pixels between items
+	itemHeight: 200, // Item height in pixels
+	overscan: 5 // Extra items rendered outside viewport
+}
 
 export const responsiveBreakpoints = {
-  desktopMinWidth: 768, // ≥768px = 5 columns
-  tabletMinWidth: 640, // ≥640px = 3 columns
-  mobileColumns: 2, // <640px = 2 columns
-};
+	desktopMinWidth: 768, // ≥768px = 5 columns
+	tabletMinWidth: 640, // ≥640px = 3 columns
+	mobileColumns: 2 // <640px = 2 columns
+}
 ```
 
 ### Performance Characteristics
@@ -857,11 +863,11 @@ Use when testing domain entities, use cases, and hooks within a feature. Export 
 
 ```typescript
 // Pattern: export const mock{EntityType}{Variant} = new Entity(...)
-export const mockEntityItemA = new Entity(/* constructor args */);
-export const mockEntityItemB = new Entity(/* different constructor args */);
+export const mockEntityItemA = new Entity(/* constructor args */)
+export const mockEntityItemB = new Entity(/* different constructor args */)
 
-export const mockValueObjectA = new ValueObject(/* args */);
-export const mockValueObjectB = new ValueObject(/* different args */);
+export const mockValueObjectA = new ValueObject(/* args */)
+export const mockValueObjectB = new ValueObject(/* different args */)
 ```
 
 Then import in any test file within the feature. The benefit is all tests within the feature share the same mock instances, preventing divergence.
@@ -873,29 +879,29 @@ Use for HTTP response mocks and UI-specific test data. Export raw API response s
 ```typescript
 // Pattern: export const {operation}{variant}Mock = { /* raw API response */ }
 export const apiResponseMock = {
-  id: "123",
-  name: "item",
-  // ... other API fields
-};
+	id: '123',
+	name: 'item'
+	// ... other API fields
+}
 ```
 
 Setup fetch mocks in the page's `setupTests.ts`:
 
 ```typescript
 // Pattern: Mock fetch to return your HTTP response mocks
-import { apiResponseMock } from "./mocks";
+import { apiResponseMock } from './mocks'
 
 beforeEach(() => {
-  global.fetch = vi.fn((url: string) => {
-    if (url.includes("/api/endpoint")) {
-      return Promise.resolve({
-        ok: true,
-        json: async () => apiResponseMock,
-      });
-    }
-    // ... handle other endpoints
-  });
-});
+	global.fetch = vi.fn((url: string) => {
+		if (url.includes('/api/endpoint')) {
+			return Promise.resolve({
+				ok: true,
+				json: async () => apiResponseMock
+			})
+		}
+		// ... handle other endpoints
+	})
+})
 ```
 
 **Important:** When adding new tests, always check if a mock already exists in the appropriate `__tests__/mocks.ts` before creating new ones. Keep mocks centralized in one place per layer to maintain consistency.
@@ -961,20 +967,18 @@ We only test **our implementation decisions** and **our project code**. Never te
 
 ```typescript
 // ❌ This tests localStorage's JSON behavior, not our code
-localStorage.setItem("key", JSON.stringify(data));
-const loaded = JSON.parse(localStorage.getItem("key"));
-expect(loaded).toEqual(data); // Tests JSON + localStorage
+localStorage.setItem('key', JSON.stringify(data))
+const loaded = JSON.parse(localStorage.getItem('key'))
+expect(loaded).toEqual(data) // Tests JSON + localStorage
 ```
 
 **Example (Correct):**
 
 ```typescript
 // ✅ This tests only our code's behavior
-const setItemSpy = vi
-  .spyOn(Storage.prototype, "setItem")
-  .mockImplementation(() => {});
-myFunction();
-expect(setItemSpy).toHaveBeenCalledWith("key", JSON.stringify(data)); // Tests our code
+const setItemSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {})
+myFunction()
+expect(setItemSpy).toHaveBeenCalledWith('key', JSON.stringify(data)) // Tests our code
 ```
 
 **TDD Workflow:**
@@ -1081,36 +1085,36 @@ Domain entities or value objects with **methods containing logic** require TDD:
 ```typescript
 // ✅ HAS BEHAVIOR → WRITE TESTS FIRST (TDD)
 export class PokemonListItem {
-  constructor(
-    public readonly id: string,
-    public readonly name: string,
-    public readonly height: number,
-    public readonly imageUrl: string
-  ) {}
+	constructor(
+		public readonly id: string,
+		public readonly name: string,
+		public readonly height: number,
+		public readonly imageUrl: string
+	) {}
 
-  // ← BEHAVIOR: Conditional logic
-  getSizeCategory(): "small" | "medium" | "large" {
-    if (this.height < 10) return "small";
-    if (this.height <= 20) return "medium";
-    return "large";
-  }
+	// ← BEHAVIOR: Conditional logic
+	getSizeCategory(): 'small' | 'medium' | 'large' {
+		if (this.height < 10) return 'small'
+		if (this.height <= 20) return 'medium'
+		return 'large'
+	}
 
-  // ← BEHAVIOR: Business rule
-  isBossTier(): boolean {
-    return this.height > 30;
-  }
+	// ← BEHAVIOR: Business rule
+	isBossTier(): boolean {
+		return this.height > 30
+	}
 }
 
 // Test FIRST (RED-GREEN-REFACTOR)
-it("classifies pokemon by size category based on height", () => {
-  const small = new PokemonListItem("1", "pikachu", 4, "url");
-  const medium = new PokemonListItem("2", "charizard", 17, "url");
-  const large = new PokemonListItem("3", "onix", 88, "url");
+it('classifies pokemon by size category based on height', () => {
+	const small = new PokemonListItem('1', 'pikachu', 4, 'url')
+	const medium = new PokemonListItem('2', 'charizard', 17, 'url')
+	const large = new PokemonListItem('3', 'onix', 88, 'url')
 
-  expect(small.getSizeCategory()).toBe("small");
-  expect(medium.getSizeCategory()).toBe("medium");
-  expect(large.getSizeCategory()).toBe("large");
-});
+	expect(small.getSizeCategory()).toBe('small')
+	expect(medium.getSizeCategory()).toBe('medium')
+	expect(large.getSizeCategory()).toBe('large')
+})
 ```
 
 **When to write domain tests:**
@@ -1136,13 +1140,13 @@ it("classifies pokemon by size category based on height", () => {
 ```typescript
 // ❌ NO BEHAVIOR → NO TESTS (YAGNI)
 export class PokemonListItem {
-  constructor(
-    public readonly id: string,
-    public readonly name: string,
-    public readonly height: number,
-    public readonly imageUrl: string
-  ) {}
-  // No methods, no logic, just data storage
+	constructor(
+		public readonly id: string,
+		public readonly name: string,
+		public readonly height: number,
+		public readonly imageUrl: string
+	) {}
+	// No methods, no logic, just data storage
 }
 ```
 
@@ -1191,38 +1195,38 @@ Entities can evolve from simple to rich as features grow:
 ```typescript
 // PHASE 1: Simple entity (NO tests)
 export class PokemonListItem {
-  constructor(
-    public readonly id: string,
-    public readonly name: string,
-    public readonly height: number,
-    public readonly imageUrl: string
-  ) {}
+	constructor(
+		public readonly id: string,
+		public readonly name: string,
+		public readonly height: number,
+		public readonly imageUrl: string
+	) {}
 }
 
 // ⬇️ NEW FEATURE REQUEST: "Show size badge on each Pokemon card"
 
 // PHASE 2: Rich entity (NOW needs tests - write FIRST)
 export class PokemonListItem {
-  constructor(
-    public readonly id: string,
-    public readonly name: string,
-    public readonly height: number,
-    public readonly imageUrl: string
-  ) {}
+	constructor(
+		public readonly id: string,
+		public readonly name: string,
+		public readonly height: number,
+		public readonly imageUrl: string
+	) {}
 
-  // NEW: Added behavior → Write test FIRST (TDD)
-  getSizeCategory(): "small" | "medium" | "large" {
-    if (this.height < 10) return "small";
-    if (this.height <= 20) return "medium";
-    return "large";
-  }
+	// NEW: Added behavior → Write test FIRST (TDD)
+	getSizeCategory(): 'small' | 'medium' | 'large' {
+		if (this.height < 10) return 'small'
+		if (this.height <= 20) return 'medium'
+		return 'large'
+	}
 }
 
 // Test written FIRST (RED), then implementation (GREEN)
-it("returns correct size category for small pokemon", () => {
-  const pikachu = new PokemonListItem("1", "pikachu", 4, "url");
-  expect(pikachu.getSizeCategory()).toBe("small");
-});
+it('returns correct size category for small pokemon', () => {
+	const pikachu = new PokemonListItem('1', 'pikachu', 4, 'url')
+	expect(pikachu.getSizeCategory()).toBe('small')
+})
 ```
 
 **Key Principle:** Start simple (no tests), add behavior with TDD when needed (test first).
@@ -1371,24 +1375,24 @@ Prerequisites (Already Complete):
 ```typescript
 // ✅ Phase 1: Entity exists
 class PokemonListItem {
-  constructor(
-    public id: string,
-    public name: string,
-    public height: number
-  ) {}
+	constructor(
+		public id: string,
+		public name: string,
+		public height: number
+	) {}
 }
 
 // ✅ Phase 2: Repository exists
 interface PokemonRepository {
-  findAllByType(type: PokemonType): Promise<PokemonListItem[]>;
+	findAllByType(type: PokemonType): Promise<PokemonListItem[]>
 }
 
 // ✅ Phase 3: Use case exists
 class GetPokemonListUseCase {
-  constructor(private repository: PokemonRepository) {}
-  async execute(type: string): Promise<PokemonListItem[]> {
-    /* ... */
-  }
+	constructor(private repository: PokemonRepository) {}
+	async execute(type: string): Promise<PokemonListItem[]> {
+		/* ... */
+	}
 }
 
 // ✅ Page test passes with logic in view
@@ -1465,16 +1469,16 @@ export function Home() {
 ```typescript
 // src/features/pokemon-list/infrastructure/react/hooks/__tests__/usePokemonList.test.ts
 
-it("loads pokemon list for selected type", async () => {
-  const mockRepository = createMockPokemonRepository();
+it('loads pokemon list for selected type', async () => {
+	const mockRepository = createMockPokemonRepository()
 
-  // ❌ FAILS - hook doesn't exist yet
-  const { result } = renderHook(() => usePokemonList("grass", mockRepository));
+	// ❌ FAILS - hook doesn't exist yet
+	const { result } = renderHook(() => usePokemonList('grass', mockRepository))
 
-  await waitFor(() => expect(result.current.isLoading).toBe(false));
-  expect(result.current.pokemonList.length).toBe(2);
-  expect(result.current.pokemonList[0].name).toBe("bulbasaur");
-});
+	await waitFor(() => expect(result.current.isLoading).toBe(false))
+	expect(result.current.pokemonList.length).toBe(2)
+	expect(result.current.pokemonList[0].name).toBe('bulbasaur')
+})
 ```
 
 **Step 4: GREEN - Extract logic to hook**
@@ -1482,36 +1486,25 @@ it("loads pokemon list for selected type", async () => {
 ```typescript
 // src/features/pokemon-list/infrastructure/react/hooks/usePokemonList.ts
 
-export function usePokemonList(
-  selectedType: string,
-  repository: PokemonRepository
-) {
-  const [pokemonList, setPokemonList] = useState<PokemonListItem[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+export function usePokemonList(selectedType: string, repository: PokemonRepository) {
+	const [pokemonList, setPokemonList] = useState<PokemonListItem[]>([])
+	const [isLoading, setIsLoading] = useState(false)
 
-  useEffect(() => {
-    const fetchPokemon = async () => {
-      setIsLoading(true);
-      const pokemonsByType = await repository.findAllByType(
-        new PokemonType(selectedType)
-      );
+	useEffect(() => {
+		const fetchPokemon = async () => {
+			setIsLoading(true)
+			const pokemonsByType = await repository.findAllByType(new PokemonType(selectedType))
 
-      const details = await Promise.all(
-        pokemonsByType.map((p) => repository.findDetailsByName(p.name))
-      );
+			const details = await Promise.all(pokemonsByType.map((p) => repository.findDetailsByName(p.name)))
 
-      setPokemonList(
-        details.map(
-          (d, i) => new PokemonListItem(i, d.name, d.height, d.imageUrl)
-        )
-      );
-      setIsLoading(false);
-    };
+			setPokemonList(details.map((d, i) => new PokemonListItem(i, d.name, d.height, d.imageUrl)))
+			setIsLoading(false)
+		}
 
-    if (selectedType) fetchPokemon();
-  }, [selectedType, repository]);
+		if (selectedType) fetchPokemon()
+	}, [selectedType, repository])
 
-  return { pokemonList, isLoading };
+	return { pokemonList, isLoading }
 }
 
 // ✅ Hook test now PASSES
@@ -1667,30 +1660,30 @@ export function usePokemonList(type, repository, options) {
 ```typescript
 // ✅ Complex async handling - WRITE hook unit test
 export function usePokemonList(type, repository) {
-  const [retryCount, setRetryCount] = useState(0);
+	const [retryCount, setRetryCount] = useState(0)
 
-  useEffect(() => {
-    let cancelled = false;
+	useEffect(() => {
+		let cancelled = false
 
-    const fetchWithRetry = async () => {
-      try {
-        const data = await repository.findAllByType(type);
-        if (!cancelled) setPokemonList(data);
-      } catch (err) {
-        if (!cancelled && retryCount < 3) {
-          setRetryCount((prev) => prev + 1);
-          setTimeout(fetchWithRetry, 1000 * retryCount);
-        } else {
-          setError(err);
-        }
-      }
-    };
+		const fetchWithRetry = async () => {
+			try {
+				const data = await repository.findAllByType(type)
+				if (!cancelled) setPokemonList(data)
+			} catch (err) {
+				if (!cancelled && retryCount < 3) {
+					setRetryCount((prev) => prev + 1)
+					setTimeout(fetchWithRetry, 1000 * retryCount)
+				} else {
+					setError(err)
+				}
+			}
+		}
 
-    fetchWithRetry();
-    return () => {
-      cancelled = true;
-    };
-  }, [type, retryCount]);
+		fetchWithRetry()
+		return () => {
+			cancelled = true
+		}
+	}, [type, retryCount])
 }
 ```
 
@@ -1710,13 +1703,13 @@ export function usePokemonList(type, repository) {
 ```typescript
 // ✅ Performance-critical - WRITE hook unit test
 export function useVirtualGridList({ items, itemHeight, containerHeight }) {
-  const calculateVisibleItems = useCallback(() => {
-    const startIndex = Math.floor(scrollTop / itemHeight);
-    const endIndex = Math.ceil((scrollTop + containerHeight) / itemHeight);
-    return items.slice(startIndex, endIndex);
-  }, [items, itemHeight, containerHeight, scrollTop]);
+	const calculateVisibleItems = useCallback(() => {
+		const startIndex = Math.floor(scrollTop / itemHeight)
+		const endIndex = Math.ceil((scrollTop + containerHeight) / itemHeight)
+		return items.slice(startIndex, endIndex)
+	}, [items, itemHeight, containerHeight, scrollTop])
 
-  return { visibleItems: calculateVisibleItems() };
+	return { visibleItems: calculateVisibleItems() }
 }
 ```
 
@@ -1736,17 +1729,17 @@ export function useVirtualGridList({ items, itemHeight, containerHeight }) {
 
 ```typescript
 // ✅ Edge case handling - WRITE hook unit test
-it("handles repository returning null gracefully", async () => {
-  const mockRepository = {
-    findAllByType: vi.fn().mockResolvedValue(null),
-  };
+it('handles repository returning null gracefully', async () => {
+	const mockRepository = {
+		findAllByType: vi.fn().mockResolvedValue(null)
+	}
 
-  const { result } = renderHook(() => usePokemonList("grass", mockRepository));
+	const { result } = renderHook(() => usePokemonList('grass', mockRepository))
 
-  await waitFor(() => expect(result.current.isLoading).toBe(false));
-  expect(result.current.pokemonList).toEqual([]);
-  expect(result.current.error).toBeNull();
-});
+	await waitFor(() => expect(result.current.isLoading).toBe(false))
+	expect(result.current.pokemonList).toEqual([])
+	expect(result.current.error).toBeNull()
+})
 ```
 
 **Why:** Setting up UI to trigger null response is complex; hook test is simpler.
@@ -1819,13 +1812,13 @@ it("updates list when user changes type", async () => {
 ```typescript
 // ❌ Skip if integration tests verify all paths
 export function usePokemonList(type, repository) {
-  const [list, setList] = useState([]);
+	const [list, setList] = useState([])
 
-  useEffect(() => {
-    repository.findAllByType(type).then(setList);
-  }, [type]);
+	useEffect(() => {
+		repository.findAllByType(type).then(setList)
+	}, [type])
 
-  return { pokemonList: list };
+	return { pokemonList: list }
 }
 
 // ✅ Integration tests already cover:
@@ -1844,14 +1837,14 @@ export function usePokemonList(type, repository) {
 ```typescript
 // ❌ Too trivial for unit test
 export function useDebounce(value, delay) {
-  const [debouncedValue, setDebouncedValue] = useState(value);
+	const [debouncedValue, setDebouncedValue] = useState(value)
 
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedValue(value), delay);
-    return () => clearTimeout(timer);
-  }, [value, delay]);
+	useEffect(() => {
+		const timer = setTimeout(() => setDebouncedValue(value), delay)
+		return () => clearTimeout(timer)
+	}, [value, delay])
 
-  return debouncedValue;
+	return debouncedValue
 }
 ```
 
@@ -1991,9 +1984,9 @@ Vitest uses `jsdom` environment with auto-discovered setup files:
    - Use case-insensitive regex matching: `/fire/i`
 
    ```typescript
-   const fireButton = within(selectTypeList).findByRole("button", {
-     name: /fire/i,
-   });
+   const fireButton = within(selectTypeList).findByRole('button', {
+   	name: /fire/i
+   })
    ```
 
 6. **Explicit Mock Setup**
@@ -2004,11 +1997,9 @@ Vitest uses `jsdom` environment with auto-discovered setup files:
 
    ```typescript
    const mockRepository: PokemonRepository = {
-     findAllByType: vi.fn().mockResolvedValue(testData.mockPokemonsByType),
-     findDetailsByName: vi
-       .fn()
-       .mockResolvedValue(testData.mockPokemonsByName[0]),
-   };
+   	findAllByType: vi.fn().mockResolvedValue(testData.mockPokemonsByType),
+   	findDetailsByName: vi.fn().mockResolvedValue(testData.mockPokemonsByName[0])
+   }
    ```
 
 7. **Setup and Teardown with beforeEach/afterEach**
@@ -2022,16 +2013,16 @@ Vitest uses `jsdom` environment with auto-discovered setup files:
 
    ```typescript
    beforeEach(() => {
-     Object.defineProperty(window, "scrollY", {
-       writable: true,
-       configurable: true,
-       value: 0,
-     });
-   });
+   	Object.defineProperty(window, 'scrollY', {
+   		writable: true,
+   		configurable: true,
+   		value: 0
+   	})
+   })
 
    afterEach(() => {
-     vi.resetAllMocks();
-   });
+   	vi.resetAllMocks()
+   })
    ```
 
 8. **Async/Await Patterns**
@@ -2041,13 +2032,13 @@ Vitest uses `jsdom` environment with auto-discovered setup files:
    - Use `act()` when directly testing hook behavior changes
 
    ```typescript
-   it("async test example", async () => {
-     const { result } = renderHook(() => usePokemonList("grass", mockRepo));
+   it('async test example', async () => {
+   	const { result } = renderHook(() => usePokemonList('grass', mockRepo))
 
-     await waitFor(() => {
-       expect(result.current.pokemonList.length).toBe(3);
-     });
-   });
+   	await waitFor(() => {
+   		expect(result.current.pokemonList.length).toBe(3)
+   	})
+   })
    ```
 
 9. **Test Data and Mocks Location**
@@ -2064,9 +2055,9 @@ Vitest uses `jsdom` environment with auto-discovered setup files:
     - Be specific about expected values when possible
 
     ```typescript
-    expect(result.current.pokemonList).toEqual([]); // array
-    expect(pokemon.height).toBe(6); // primitive
-    expect(heading).toBeInTheDocument(); // DOM
+    expect(result.current.pokemonList).toEqual([]) // array
+    expect(pokemon.height).toBe(6) // primitive
+    expect(heading).toBeInTheDocument() // DOM
     ```
 
 11. **Flat Test Structure Without `describe()` Blocks**
@@ -2081,33 +2072,33 @@ Vitest uses `jsdom` environment with auto-discovered setup files:
 
     ```typescript
     // pokemon-list-sorting.test.ts
-    it("sorts pokemon by height in ascending order when sort is enabled", () => {
-      // test code
-    });
+    it('sorts pokemon by height in ascending order when sort is enabled', () => {
+    	// test code
+    })
 
-    it("returns original order when sort is disabled", () => {
-      // test code
-    });
+    it('returns original order when sort is disabled', () => {
+    	// test code
+    })
 
-    it("handles empty list when sorting", () => {
-      // test code
-    });
+    it('handles empty list when sorting', () => {
+    	// test code
+    })
     ```
 
     ❌ **BAD - Using describe() blocks:**
 
     ```typescript
     // pokemon-list.test.ts
-    describe("sorting behavior", () => {
-      // ❌ Don't use describe()
-      it("sorts by height ascending", () => {});
-      it("returns original order", () => {});
-    });
+    describe('sorting behavior', () => {
+    	// ❌ Don't use describe()
+    	it('sorts by height ascending', () => {})
+    	it('returns original order', () => {})
+    })
 
-    describe("error handling", () => {
-      // ❌ Don't use describe()
-      it("handles empty list", () => {});
-    });
+    describe('error handling', () => {
+    	// ❌ Don't use describe()
+    	it('handles empty list', () => {})
+    })
     ```
 
     **When to split files:**
@@ -2132,9 +2123,9 @@ Vitest uses `jsdom` environment with auto-discovered setup files:
     - Always restore spies after test: `.mockRestore()`
 
     ```typescript
-    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     // ... test code ...
-    consoleSpy.mockRestore();
+    consoleSpy.mockRestore()
     ```
 
 13. **No Domain Constants in Tests**
@@ -2147,19 +2138,15 @@ Vitest uses `jsdom` environment with auto-discovered setup files:
     ❌ **BAD - Coupled to domain constants:**
 
     ```typescript
-    import { url } from "../../../../lib/constants";
+    import { url } from '../../../../lib/constants'
 
-    expect(global.fetch).toHaveBeenCalledWith(
-      `${url.BASE}${url.POKEMON}pikachu`
-    );
+    expect(global.fetch).toHaveBeenCalledWith(`${url.BASE}${url.POKEMON}pikachu`)
     ```
 
     ✅ **GOOD - Explicit hardcoded values:**
 
     ```typescript
-    expect(globalThis.fetch).toHaveBeenCalledWith(
-      "https://pokeapi.co/api/v2/pokemon/pikachu"
-    );
+    expect(globalThis.fetch).toHaveBeenCalledWith('https://pokeapi.co/api/v2/pokemon/pikachu')
     ```
 
     **Applies to:**
@@ -2261,13 +2248,13 @@ Vitest uses `jsdom` environment with auto-discovered setup files:
     ```typescript
     // Don't separate DOM queries from userEvent
     export const findFireButton = async () => {
-      return await screen.findByRole("button", { name: /fire/i });
-    };
+    	return await screen.findByRole('button', { name: /fire/i })
+    }
     export const clickFireButton = async () => {
-      const user = userEvent.setup();
-      const button = await findFireButton();
-      await user.click(button);
-    };
+    	const user = userEvent.setup()
+    	const button = await findFireButton()
+    	await user.click(button)
+    }
     // Better to combine into one cohesive user action helper
     ```
 
@@ -2302,14 +2289,14 @@ Domain defines `IdGenerator` interface, infrastructure provides `UuidGenerator`:
 ```typescript
 // Domain
 export interface IdGenerator {
-  generate(): string;
+	generate(): string
 }
 
 // Infrastructure
 export class UuidGenerator implements IdGenerator {
-  generate(): string {
-    return uuidv4();
-  }
+	generate(): string {
+		return uuidv4()
+	}
 }
 ```
 
@@ -2404,26 +2391,24 @@ Hooks should each have a **single, well-defined responsibility**. Do NOT combine
 
 ```typescript
 // Hook 1: Data fetching and business logic
-const { pokemonList, isLoading, isError, sortByHeight } =
-  usePokemonList("grass");
+const { pokemonList, isLoading, isError, sortByHeight } = usePokemonList('grass')
 
 // Hook 2: Performance optimization (virtualization)
 const { visibleItems, totalHeight } = useVirtualGridList(pokemonList, {
-  config: pokemonListConfig,
-  breakpoints: responsiveBreakpoints,
-});
+	config: pokemonListConfig,
+	breakpoints: responsiveBreakpoints
+})
 
 // Component composes them
-const sortedList = isSortedByHeight ? sortByHeight(pokemonList) : pokemonList;
-const { visibleItems, totalHeight } = useVirtualGridList(sortedList, config);
+const sortedList = isSortedByHeight ? sortByHeight(pokemonList) : pokemonList
+const { visibleItems, totalHeight } = useVirtualGridList(sortedList, config)
 ```
 
 **❌ Avoid: Combining unrelated concerns**
 
 ```typescript
 // BAD: One hook doing 3+ things
-const { visibleItems, totalHeight, pokemonList, sortByHeight, isLoading } =
-  usePokemonListWithVirtualization("grass", config);
+const { visibleItems, totalHeight, pokemonList, sortByHeight, isLoading } = usePokemonListWithVirtualization('grass', config)
 // ↑ Data fetching + sorting + virtualization = too many responsibilities
 ```
 
@@ -2448,18 +2433,18 @@ Components may orchestrate **multiple hooks** while remaining "humble" if they d
 **✅ Humble component:**
 
 ```typescript
-const { pokemonList, sortByHeight } = usePokemonList(type);
-const sortedList = isSortedByHeight ? sortByHeight(pokemonList) : pokemonList;
-const { visibleItems, totalHeight } = useVirtualGridList(sortedList, config);
+const { pokemonList, sortByHeight } = usePokemonList(type)
+const sortedList = isSortedByHeight ? sortByHeight(pokemonList) : pokemonList
+const { visibleItems, totalHeight } = useVirtualGridList(sortedList, config)
 // All infrastructure is hidden inside hooks, not in component
 ```
 
 **❌ Not humble:**
 
 ```typescript
-const repository = new HttpPokemonRepository(httpClient); // ❌ Infrastructure in component
-const { pokemonList } = usePokemonList(type, repository);
-const sorted = viewModel.sortPokemonList(pokemonList); // ❌ Business logic in component
+const repository = new HttpPokemonRepository(httpClient) // ❌ Infrastructure in component
+const { pokemonList } = usePokemonList(type, repository)
+const sorted = viewModel.sortPokemonList(pokemonList) // ❌ Business logic in component
 ```
 
 ## React Hook Architecture: Dependency Injection Pattern
@@ -2473,55 +2458,50 @@ const sorted = viewModel.sortPokemonList(pokemonList); // ❌ Business logic in 
 ```typescript
 // ✅ CORRECT: Overloaded hook with dependency injection
 
-interface UseFeatureResult {  // ← Follow naming convention: Use{HookName}Result
-  data: DataType[];
-  isLoading: boolean;
-  isError: boolean;
+interface UseFeatureResult {
+	// ← Follow naming convention: Use{HookName}Result
+	data: DataType[]
+	isLoading: boolean
+	isError: boolean
 }
 
 // Overload 1: Production use (no parameters or simple flags)
-function useFeature(): UseFeatureResult;
-function useFeature(flag?: boolean): UseFeatureResult;
+function useFeature(): UseFeatureResult
+function useFeature(flag?: boolean): UseFeatureResult
 
 // Overload 2: Testing use (inject repository)
-function useFeature(repository: FeatureRepository): UseFeatureResult;
+function useFeature(repository: FeatureRepository): UseFeatureResult
 
 // Implementation
-function useFeature(
-  secondParam?: boolean | FeatureRepository
-): UseFeatureResult {
-  const [data, setData] = useState<DataType[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isError, setIsError] = useState(false);
+function useFeature(secondParam?: boolean | FeatureRepository): UseFeatureResult {
+	const [data, setData] = useState<DataType[]>([])
+	const [isLoading, setIsLoading] = useState(false)
+	const [isError, setIsError] = useState(false)
 
-  // Determine if repository was injected
-  const isRepositoryInjected =
-    secondParam && typeof secondParam === "object" && "findAll" in secondParam; // Check repository interface method
+	// Determine if repository was injected
+	const isRepositoryInjected = secondParam && typeof secondParam === 'object' && 'findAll' in secondParam // Check repository interface method
 
-  // Setup infrastructure (only if not injected)
-  const httpClient = useMemo(() => new FetchHttpClient(url.BASE), []);
+	// Setup infrastructure (only if not injected)
+	const httpClient = useMemo(() => new FetchHttpClient(url.BASE), [])
 
-  const repository = useMemo(() => {
-    if (isRepositoryInjected) {
-      return secondParam as FeatureRepository;
-    }
-    return new HttpFeatureRepository(httpClient);
-  }, [httpClient, isRepositoryInjected, secondParam]);
+	const repository = useMemo(() => {
+		if (isRepositoryInjected) {
+			return secondParam as FeatureRepository
+		}
+		return new HttpFeatureRepository(httpClient)
+	}, [httpClient, isRepositoryInjected, secondParam])
 
-  const viewModel = useMemo(
-    () => new FeatureViewModel(repository),
-    [repository]
-  );
+	const viewModel = useMemo(() => new FeatureViewModel(repository), [repository])
 
-  // Rest of hook logic...
-  useEffect(() => {
-    // Use viewModel to fetch data
-  }, [viewModel]);
+	// Rest of hook logic...
+	useEffect(() => {
+		// Use viewModel to fetch data
+	}, [viewModel])
 
-  return { data, isLoading, isError };
+	return { data, isLoading, isError }
 }
 
-export default useFeature;
+export default useFeature
 ```
 
 ### Wrong Pattern: Force Injection from Component
@@ -2531,17 +2511,17 @@ export default useFeature;
 
 // Hook forces repository injection
 export function useFeature(repository: FeatureRepository): UseFeatureResult {
-  // ...
+	// ...
 }
 
 // Component must create infrastructure
 const Component = () => {
-  // ❌ Component creates infrastructure (violates separation)
-  const repository = useMemo(() => new HttpFeatureRepository(url.BASE), []);
+	// ❌ Component creates infrastructure (violates separation)
+	const repository = useMemo(() => new HttpFeatureRepository(url.BASE), [])
 
-  const { data } = useFeature(repository);
-  // ...
-};
+	const { data } = useFeature(repository)
+	// ...
+}
 ```
 
 ### Benefits of Overload Pattern
@@ -2578,37 +2558,28 @@ const Component = () => {
 
 ```typescript
 // Overload for component usage (no repository)
-function usePokemonList(selectedType: string): UsePokemonListResult;
+function usePokemonList(selectedType: string): UsePokemonListResult
 
 // Overload for testing (with repository injection)
-function usePokemonList(
-  selectedType: string,
-  repository: PokemonRepository
-): UsePokemonListResult;
+function usePokemonList(selectedType: string, repository: PokemonRepository): UsePokemonListResult
 
 // Implementation combines both
-function usePokemonList(
-  selectedType: string,
-  secondParam?: PokemonRepository
-): UsePokemonListResult {
-  const isRepositoryInjected =
-    secondParam &&
-    typeof secondParam === "object" &&
-    "findAllByType" in secondParam;
+function usePokemonList(selectedType: string, secondParam?: PokemonRepository): UsePokemonListResult {
+	const isRepositoryInjected = secondParam && typeof secondParam === 'object' && 'findAllByType' in secondParam
 
-  const httpClient = useMemo(() => new FetchHttpClient(url.BASE), []);
+	const httpClient = useMemo(() => new FetchHttpClient(url.BASE), [])
 
-  const repository = useMemo(() => {
-    if (isRepositoryInjected) {
-      return secondParam;
-    }
-    return new HttpPokemonRepository(httpClient, {
-      typeEndpoint: url.TYPE,
-      pokemonEndpoint: url.POKEMON,
-    });
-  }, [httpClient, isRepositoryInjected, secondParam]);
+	const repository = useMemo(() => {
+		if (isRepositoryInjected) {
+			return secondParam
+		}
+		return new HttpPokemonRepository(httpClient, {
+			typeEndpoint: url.TYPE,
+			pokemonEndpoint: url.POKEMON
+		})
+	}, [httpClient, isRepositoryInjected, secondParam])
 
-  // Use repository...
+	// Use repository...
 }
 ```
 

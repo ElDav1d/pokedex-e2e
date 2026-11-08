@@ -1,1 +1,1 @@
-export { default as PokemonListSection } from "./PokemonListSection";
+export { default as PokemonListSection } from './PokemonListSection'

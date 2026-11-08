@@ -1,1 +1,1 @@
-export { default as SelectPokemonType } from "./SelectPokemonType";
+export { default as SelectPokemonType } from './SelectPokemonType'

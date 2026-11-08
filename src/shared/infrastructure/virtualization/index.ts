@@ -1,1 +1,1 @@
-export { VirtualGridCalculator } from "./VirtualGridCalculator";
+export { VirtualGridCalculator } from './VirtualGridCalculator'

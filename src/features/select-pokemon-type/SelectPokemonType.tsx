@@ -1,66 +1,44 @@
-import { useCallback } from "react";
-import {
-  SelectButton,
-  SelectButtonList,
-  LoadingMessage,
-  ErrorMessage,
-  SubHeading,
-} from "../../ui";
-import { DEFAULT_POKEMON_TYPE } from "./domain/constants";
-import {
-  usePokemonTypes,
-  useSelectPokemonType,
-} from "./infrastructure/react/hooks";
+import { useCallback } from 'react'
+import { SelectButton, SelectButtonList, LoadingMessage, ErrorMessage, SubHeading } from '../../ui'
+import { DEFAULT_POKEMON_TYPE } from './domain/constants'
+import { usePokemonTypes, useSelectPokemonType } from './infrastructure/react/hooks'
 
 const SelectPokemonType = () => {
-  const { typeNames, isLoading, isError } = usePokemonTypes();
+	const { typeNames, isLoading, isError } = usePokemonTypes()
 
-  const { selectedTypeParam, selectType } =
-    useSelectPokemonType(DEFAULT_POKEMON_TYPE);
+	const { selectedTypeParam, selectType } = useSelectPokemonType(DEFAULT_POKEMON_TYPE)
 
-  const handleButtonClick = useCallback(
-    (e: React.MouseEvent<HTMLElement>) => {
-      const target = e.target as HTMLButtonElement;
-      const value = target.dataset.value;
+	const handleButtonClick = useCallback(
+		(e: React.MouseEvent<HTMLElement>) => {
+			const target = e.target as HTMLButtonElement
+			const value = target.dataset.value
 
-      if (value && target.tagName === "BUTTON") {
-        selectType(value);
-      }
-    },
-    [selectType],
-  );
+			if (value && target.tagName === 'BUTTON') {
+				selectType(value)
+			}
+		},
+		[selectType]
+	)
 
-  return (
-    <>
-      <SubHeading
-        title="Select a Pokemon Type to get the list"
-        id="pokemon-type-list-heading"
-      />
+	return (
+		<>
+			<SubHeading title="Select a Pokemon Type to get the list" id="pokemon-type-list-heading" />
 
-      {isLoading && <LoadingMessage message="Loading pokemon types..." />}
+			{isLoading && <LoadingMessage message="Loading pokemon types..." />}
 
-      {isError && <ErrorMessage message="Error loading pokemon types" />}
+			{isError && <ErrorMessage message="Error loading pokemon types" />}
 
-      {!isLoading && !isError && typeNames?.length > 0 && (
-        <SelectButtonList
-          aria-live="polite"
-          aria-labelledby="pokemon-type-list-heading"
-          optionNames={typeNames}
-          onClick={handleButtonClick}
-        >
-          {(name) => (
-            <SelectButton
-              key={name}
-              selected={selectedTypeParam === name}
-              value={name}
-            >
-              {name}
-            </SelectButton>
-          )}
-        </SelectButtonList>
-      )}
-    </>
-  );
-};
+			{!isLoading && !isError && typeNames?.length > 0 && (
+				<SelectButtonList aria-live="polite" aria-labelledby="pokemon-type-list-heading" optionNames={typeNames} onClick={handleButtonClick}>
+					{(name) => (
+						<SelectButton key={name} selected={selectedTypeParam === name} value={name}>
+							{name}
+						</SelectButton>
+					)}
+				</SelectButtonList>
+			)}
+		</>
+	)
+}
 
-export default SelectPokemonType;
+export default SelectPokemonType

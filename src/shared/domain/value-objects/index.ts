@@ -1,2 +1,2 @@
-export { PokemonType } from "./PokemonType";
-export { PokemonReference } from "./PokemonReference";
+export { PokemonType } from './PokemonType'
+export { PokemonReference } from './PokemonReference'

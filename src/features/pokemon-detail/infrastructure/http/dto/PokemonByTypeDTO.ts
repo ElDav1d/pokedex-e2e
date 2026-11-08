@@ -1,11 +1,11 @@
 export interface PokemonByTypeResponse {
-  pokemon: PokemonSlot[];
+	pokemon: PokemonSlot[]
 }
 
 export interface PokemonSlot {
-  pokemon: {
-    name: string;
-    url: string;
-  };
-  slot: number;
+	pokemon: {
+		name: string
+		url: string
+	}
+	slot: number
 }

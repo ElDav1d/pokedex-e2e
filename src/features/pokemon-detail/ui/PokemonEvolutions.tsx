@@ -1,20 +1,20 @@
-import { SubHeading } from "../../../ui";
-import PokemonEvolutionsList from "./PokemonEvolutionsList";
+import { SubHeading } from '../../../ui'
+import PokemonEvolutionsList from './PokemonEvolutionsList'
 interface PokemonEvolutionsProps {
-  evolutions: string[];
+	evolutions: string[]
 }
 
 const PokemonEvolutions = ({ evolutions }: PokemonEvolutionsProps) => {
-  if (evolutions.length === 0) {
-    return null;
-  }
+	if (evolutions.length === 0) {
+		return null
+	}
 
-  return (
-    <>
-      <SubHeading title="Evolutions:" />
-      <PokemonEvolutionsList evolutions={evolutions} />
-    </>
-  );
-};
+	return (
+		<>
+			<SubHeading title="Evolutions:" />
+			<PokemonEvolutionsList evolutions={evolutions} />
+		</>
+	)
+}
 
-export default PokemonEvolutions;
+export default PokemonEvolutions

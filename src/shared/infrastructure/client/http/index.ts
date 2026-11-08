@@ -1,1 +1,1 @@
-export type { HttpClient } from "./HttpClient";
+export type { HttpClient } from './HttpClient'

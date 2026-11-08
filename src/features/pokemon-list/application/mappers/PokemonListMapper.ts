@@ -1,31 +1,20 @@
-import { PokemonListItem } from "../../domain/entities/PokemonListItem";
-import { PokemonItem } from "../../domain/value-objects/PokemonItem";
-import { PokemonReference } from "../../../../shared/domain/value-objects";
-import { IdGenerator } from "../../../../lib/IdGenerator";
+import { PokemonListItem } from '../../domain/entities/PokemonListItem'
+import { PokemonItem } from '../../domain/value-objects/PokemonItem'
+import { PokemonReference } from '../../../../shared/domain/value-objects'
+import { IdGenerator } from '../../../../lib/IdGenerator'
 
-export function mapToDomainList(
-  list: PokemonReference[],
-  details: PokemonItem[],
-  idGenerator: IdGenerator
-): PokemonListItem[] {
-  return list.map((item, index) => {
-    const detail = details[index];
+export function mapToDomainList(list: PokemonReference[], details: PokemonItem[], idGenerator: IdGenerator): PokemonListItem[] {
+	return list.map((item, index) => {
+		const detail = details[index]
 
-    if (!detail) {
-      throw new Error(`Detail not found for item: ${item.name}`);
-    }
+		if (!detail) {
+			throw new Error(`Detail not found for item: ${item.name}`)
+		}
 
-    if (item.name !== detail.name) {
-      throw new Error(
-        `Name mismatch: item "${item.name}" does not match detail "${detail.name}"`
-      );
-    }
+		if (item.name !== detail.name) {
+			throw new Error(`Name mismatch: item "${item.name}" does not match detail "${detail.name}"`)
+		}
 
-    return new PokemonListItem(
-      idGenerator.generate(),
-      item.name,
-      detail.height,
-      detail.imageUrl
-    );
-  });
+		return new PokemonListItem(idGenerator.generate(), item.name, detail.height, detail.imageUrl)
+	})
 }

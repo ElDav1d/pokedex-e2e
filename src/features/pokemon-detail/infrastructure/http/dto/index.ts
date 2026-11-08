@@ -1,3 +1,3 @@
-export * from "./PokemonDetailDTO";
-export * from "./EvolutionChainDTO";
-export * from "./PokemonByTypeDTO";
+export * from './PokemonDetailDTO'
+export * from './EvolutionChainDTO'
+export * from './PokemonByTypeDTO'
