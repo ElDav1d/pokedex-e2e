@@ -37,16 +37,17 @@ pnpm preview      # Preview production build
 ### Testing
 
 ```bash
-pnpm test             # Run tests in watch mode
-pnpm exec vitest run  # Run tests once without watch
+pnpm test             # Run tests once
+pnpm test:watch       # Run tests in watch mode
 pnpm exec vitest --ui # Open Vitest UI
 ```
 
 ### Code Quality
 
 ```bash
-pnpm lint         # Run ESLint (TypeScript files)
+pnpm lint         # Run ESLint (typescript-eslint recommended: no `any`, no `@ts-ignore`)
 pnpm format       # Format code with Prettier
+pnpm format:check # Check formatting without writing
 ```
 
 ### Installing Dependencies

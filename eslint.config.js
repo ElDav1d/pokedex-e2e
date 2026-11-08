@@ -3,23 +3,23 @@ import js from "@eslint/js";
 import { includeIgnoreFile } from "@eslint/compat";
 import globals from "globals";
 import { fileURLToPath } from "node:url";
-import typescript from "@typescript-eslint/eslint-plugin";
-import typescriptParser from "@typescript-eslint/parser";
+import ts from "typescript-eslint";
 
 const gitignorePath = fileURLToPath(new URL("./.gitignore", import.meta.url));
 
-/** @type {import('eslint').Linter.Config[]} */
-export default [
+export default ts.config(
   includeIgnoreFile(gitignorePath),
+  // Agent tooling, not product code
+  { ignores: [".claude/**"] },
   js.configs.recommended,
+  ...ts.configs.recommended,
   prettier,
   {
     files: ["**/*.{js,jsx,ts,tsx}"],
     languageOptions: {
-      parser: typescriptParser,
+      ecmaVersion: 2022,
+      sourceType: "module",
       parserOptions: {
-        ecmaVersion: 2022,
-        sourceType: "module",
         ecmaFeatures: {
           jsx: true,
         },
@@ -29,11 +29,7 @@ export default [
         ...globals.node,
       },
     },
-    plugins: {
-      "@typescript-eslint": typescript,
-    },
     rules: {
-      ...typescript.configs.recommended.rules,
       // Prevent describe blocks in tests - use file naming for context
       "no-restricted-syntax": [
         "error",
@@ -45,4 +41,4 @@ export default [
       ],
     },
   },
-];
+);
