@@ -6,7 +6,7 @@
 - **Feature:** `pokemon-list`
 - **Architecture:** Clean Architecture + Hexagonal (Ports & Adapters)
 - **Status:** 91% Complete
-- **Last Commit:** `948e897 - remove unneeded item property`
+- **Last Commit:** `aef0b56 - remove unneeded item property`
 
 ---
 
@@ -1684,6 +1684,6 @@ This refactor transforms `pokemon-list` from a monolithic component to a profess
 ---
 
 **Branch:** `refactor-list-to-hexagonal`
-**Last Update:** Commit `948e897`
+**Last Update:** Commit `aef0b56`
 **Author:** David Vivó
 **Mentor:** Ricardo (Claude Sonnet 4.5)
