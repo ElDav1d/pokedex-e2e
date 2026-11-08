@@ -1,4 +1,4 @@
-import { Middleware } from "@reduxjs/toolkit";
+import { isAction, Middleware } from "@reduxjs/toolkit";
 
 export interface PersistenceConfig {
   storageKey: string;
@@ -6,15 +6,17 @@ export interface PersistenceConfig {
 }
 
 // Feature-agnostic - feature layer provides config
-export const createPersistenceMiddleware = <S = any>(
+export const createPersistenceMiddleware = <S = unknown>(
   config: PersistenceConfig
-): Middleware<{}, S> => {
+): Middleware<object, S> => {
   return (store) => (next) => (action: unknown) => {
     const result = next(action);
 
-    const shouldPersist = config.slicesToPersist.some((slice) =>
-      (action as any).type?.startsWith(`${slice}/`)
-    );
+    const shouldPersist =
+      isAction(action) &&
+      config.slicesToPersist.some((slice) =>
+        action.type.startsWith(`${slice}/`)
+      );
 
     if (shouldPersist) {
       try {
@@ -22,7 +24,7 @@ export const createPersistenceMiddleware = <S = any>(
         const dataToSave = config.slicesToPersist.reduce(
           (acc, slice) => ({
             ...acc,
-            [slice]: (state as any)[slice],
+            [slice]: (state as Record<string, unknown>)[slice],
           }),
           {} as Partial<S>
         );
@@ -36,7 +38,7 @@ export const createPersistenceMiddleware = <S = any>(
   };
 };
 
-export const loadStateFromLocalStorage = <S = any>(
+export const loadStateFromLocalStorage = <S = unknown>(
   storageKey: string
 ): Partial<S> | undefined => {
   try {

@@ -52,7 +52,7 @@ export interface RawPokemonItem {
   name: string;
   order: number;
   past_abilities: PastAbility[];
-  past_types: any[];
+  past_types: PastType[];
   species: Species;
   sprites: Sprites;
   stats: Stat[];
@@ -106,6 +106,11 @@ export interface VersionGroupDetail {
 export interface PastAbility {
   abilities: Ability[];
   generation: Species;
+}
+
+export interface PastType {
+  generation: Species;
+  types: Type[];
 }
 
 export interface GenerationV {
