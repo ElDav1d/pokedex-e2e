@@ -68,7 +68,7 @@ src/
 ## 📦 Installing Dependencies
 
 ```bash
-npm install @reduxjs/toolkit react-redux
+pnpm add @reduxjs/toolkit react-redux
 ```
 
 **Recommended versions:**

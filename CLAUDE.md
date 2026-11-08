@@ -19,49 +19,41 @@ A React-based Pokemon dashboard application implementing advanced performance op
 
 **Tech Stack**: React 19 + TypeScript, Vite, React Router 7, Tailwind CSS 4, Vitest
 
-**Package Manager**: npm 10.6.5 (required)
+**Package Manager**: pnpm 10.6.5 (required, pinned via `packageManager` in `package.json`; enable it with `corepack enable`). Do not use npm or yarn: the only lockfile is `pnpm-lock.yaml`.
 
-**Dependency Constraint**: All dependencies are **pinned to exact versions** (no `^` or `~`). This ensures consistency across all environments and builds. Never add `^` or `~` prefixes when installing new packages. Use `npm install <package>@version` with exact version.
+**Dependency Constraint**: All dependencies are **pinned to exact versions** (no `^` or `~`). This ensures consistency across all environments and builds. `.npmrc` sets `save-exact=true`, so `pnpm add <package>` already writes the exact version.
 
 ## Common Commands
 
 ### Development
 
 ```bash
-npm dev          # Start development server on port 3000
-npm build        # TypeScript compile + Vite build
-npm preview      # Preview production build
+pnpm install      # Install dependencies from pnpm-lock.yaml
+pnpm dev          # Start development server on port 3000
+pnpm build        # TypeScript compile + Vite build
+pnpm preview      # Preview production build
 ```
 
 ### Testing
 
 ```bash
-npm test         # Run tests in watch mode
-vitest run        # Run tests once without watch
-vitest --ui       # Open Vitest UI
+pnpm test             # Run tests in watch mode
+pnpm exec vitest run  # Run tests once without watch
+pnpm exec vitest --ui # Open Vitest UI
 ```
 
 ### Code Quality
 
 ```bash
-npm lint         # Run ESLint (TypeScript files)
-npm format       # Format code with Prettier
+pnpm lint         # Run ESLint (TypeScript files)
+pnpm format       # Format code with Prettier
 ```
 
 ### Installing Dependencies
 
-**Workflow for adding new packages**:
-
-1. Install the latest version: `npm install package-name`
-2. Manually remove `^` and `~` prefixes in `package.json` to pin to exact version
-
-**Example**:
-
 ```bash
-npm install lodash
-# This adds "lodash": "^4.17.21" in package.json
-# ↓ manually change to:
-# "lodash": "4.17.21"
+pnpm add lodash        # writes "lodash": "4.17.21" (exact, thanks to .npmrc)
+pnpm add -D vitest     # dev dependency
 ```
 
 ### Running Single Test
