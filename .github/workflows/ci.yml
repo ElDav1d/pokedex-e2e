@@ -27,8 +27,16 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - name: Ratchet tests
+        run: pnpm qa:test
+
+      # Per-file ESLint problem counts may only go down; in CI a lowered count must be
+      # committed in qa/eslint-baseline.json within the same PR (see qa/eslint-ratchet.mjs).
+      - name: ESLint ratchet
+        run: pnpm qa:eslint
+
       - name: Tests
-        run: pnpm exec vitest run
+        run: pnpm test
 
       - name: Build
         run: pnpm build

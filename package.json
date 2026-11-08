@@ -11,7 +11,9 @@
     "test:watch": "vitest",
     "lint": "eslint . --report-unused-disable-directives --max-warnings 0",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "qa:eslint": "node qa/eslint-ratchet.mjs",
+    "qa:test": "node --test \"qa/**/*.test.mjs\""
   },
   "devDependencies": {
     "@eslint/compat": "1.2.7",

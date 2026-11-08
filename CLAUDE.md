@@ -48,7 +48,17 @@ pnpm exec vitest --ui # Open Vitest UI
 pnpm lint         # Run ESLint (typescript-eslint recommended: no `any`, no `@ts-ignore`)
 pnpm format       # Format code with Prettier
 pnpm format:check # Check formatting without writing
+pnpm qa:eslint    # ESLint ratchet (the gate CI runs)
+pnpm qa:test      # Tests of the ratchet itself
 ```
+
+### ESLint ratchet
+
+`pnpm lint` reports every problem; the gate is `pnpm qa:eslint`. It compares per-file ESLint problem counts with `qa/eslint-baseline.json` (55 problems at start, all in tests that still mock `fetch` by hand or use loose types):
+
+- A file may never gain problems, and a new file must have none.
+- When you lower a count, `pnpm qa:eslint` rewrites the baseline: **commit `qa/eslint-baseline.json` in the same PR**, or CI fails.
+- Never edit the baseline by hand to make room for new problems.
 
 ### Installing Dependencies
 
