@@ -4,14 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 🚨 CRITICAL RULE: Git Workflow
 
-**NEVER commit changes automatically. The user will commit manually.**
+**Work on a branch, commit there, and leave the merge to the human.**
 
-- ❌ Do NOT use `git commit` commands
-- ❌ Do NOT use `git add` followed by `git commit`
-- ✅ Make file changes as requested
-- ✅ Let the user review and commit manually when they approve
+- ✅ One branch per task, created from an up-to-date `main` (`feat/…`, `fix/…`, `chore/…`, `docs/…`, `test/…`).
+- ✅ Commit on that branch in small steps, with Conventional Commits messages (`feat(scope): …`), as the history does.
+- ✅ Push the branch and open a PR to `main` when the task is done; the PR is where the human reviews.
+- ❌ Never commit or push to `main`, never merge a PR, never force-push, never rewrite pushed history.
 
-**Why:** The user wants full control over commit messages and timing.
+**Why:** the merge is the human review gate. Commits on a branch are cheap to review and to undo, and the agent hooks compare against `HEAD`, so uncommitted work from earlier sessions would be reported as new problems.
 
 ## Project Overview
 
