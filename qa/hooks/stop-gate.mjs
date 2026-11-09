@@ -5,7 +5,7 @@
 // - The four checks run in parallel; only the ones that fail are reported, clipped, with exit 2
 //   (Claude Code shows stderr to the agent and keeps the conversation going).
 // - Bounded: after MAX_ATTEMPTS blocks for the same prompt the gate lets the agent stop and escalates to the human
-//   (systemMessage in the terminal + a desktop notification), so an unfixable failure never becomes an endless loop.
+//   (a systemMessage in the terminal), so an unfixable failure never becomes an endless loop.
 // - A tooling failure (the command cannot even start) is not blamed on the code: it escalates straight away.
 //
 // `pnpm qa:eslint` rewrites qa/eslint-baseline.json locally when a count goes down; that is the ratchet's normal behavior.
@@ -127,13 +127,6 @@ function writeState(file, state) {
 	}
 }
 
-/** Best-effort desktop notification (macOS). The terminal systemMessage is the guaranteed channel. */
-export function desktopNotify({ title, message }) {
-	if (process.platform !== 'darwin') return
-	const escape = (text) => text.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
-	spawnSync('osascript', ['-e', `display notification "${escape(message)}" with title "${escape(title)}" sound name "Basso"`], { stdio: 'ignore' })
-}
-
 const escalation = (message) => ({ exitCode: 0, stdout: JSON.stringify({ systemMessage: message }), stderr: '' })
 
 /** The whole hook as a function: returns what to print and the exit code. */
@@ -143,7 +136,6 @@ export async function runGate(input, root, options = {}) {
 		stateDir = path.join(tmpdir(), 'pokedex-e2e-stop-gate'),
 		maxAttempts = MAX_ATTEMPTS,
 		fingerprint = treeFingerprint,
-		notify = desktopNotify,
 		timeoutMs = CHECK_TIMEOUT_MS
 	} = options
 	const file = stateFile(stateDir, root)
@@ -164,7 +156,6 @@ export async function runGate(input, root, options = {}) {
 	const broken = failures.filter((failure) => failure.spawnError)
 	if (broken.length > 0) {
 		const message = `Stop gate could not run ${broken.map((failure) => `${failure.name} (${failure.spawnError})`).join(', ')}. This is a tooling problem, not a code one: check that dependencies are installed (pnpm install).`
-		notify({ title: 'pokedex-e2e: stop gate', message })
 		return escalation(`⚠ ${message}`)
 	}
 
@@ -175,7 +166,6 @@ export async function runGate(input, root, options = {}) {
 		const names = failures.map((failure) => failure.name).join(', ')
 		const commands = failures.map((failure) => `pnpm ${failure.name}`).join(', ')
 		const message = `The agent could not fix ${names} after ${maxAttempts} attempts and was allowed to stop. A human needs to look: run ${commands} in ${path.basename(root)}.`
-		notify({ title: 'pokedex-e2e: needs a human', message: `${names} still failing after ${maxAttempts} attempts` })
 		return escalation(`⚠ ${message}`)
 	}
 	writeState(file, { passed: null, attempts: { key, count: used + 1 } })

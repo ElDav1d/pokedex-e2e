@@ -16,9 +16,8 @@ const dirty = () => 'abc123'
 function harness(checks, overrides = {}) {
 	const stateDir = tmp()
 	const root = tmp()
-	const notified = []
-	const options = { checks, stateDir, fingerprint: dirty, notify: (n) => notified.push(n), ...overrides }
-	return { notified, stateDir, root, gate: (input = { prompt_id: 'p1' }) => runGate(input, root, options) }
+	const options = { checks, stateDir, fingerprint: dirty, ...overrides }
+	return { stateDir, root, gate: (input = { prompt_id: 'p1' }) => runGate(input, root, options) }
 }
 
 test('a clean working tree is silent and runs nothing', async () => {
@@ -27,23 +26,22 @@ test('a clean working tree is silent and runs nothing', async () => {
 })
 
 test('when everything passes the gate says nothing at all', async () => {
-	const { gate, notified } = harness([passing('a'), passing('b')])
+	const { gate } = harness([passing('a'), passing('b')])
 	assert.deepEqual(await gate(), { exitCode: 0, stdout: '', stderr: '' })
-	assert.deepEqual(notified, [])
 })
 
 test('a tree identical to the last passing one is skipped without running the checks', async () => {
 	const checks = [passing('a')]
 	const { gate, stateDir, root } = harness(checks)
 	await gate()
-	const rerun = runGate({ prompt_id: 'p2' }, root, { checks: [failing('would-fail')], stateDir, fingerprint: dirty, notify: () => {} })
+	const rerun = runGate({ prompt_id: 'p2' }, root, { checks: [failing('would-fail')], stateDir, fingerprint: dirty })
 	assert.deepEqual(await rerun, { exitCode: 0, stdout: '', stderr: '' })
 })
 
 test('a changed tree is checked again after a pass', async () => {
 	const stateDir = tmp()
 	const root = tmp()
-	const run = (fp, checks) => runGate({ prompt_id: 'p' }, root, { checks, stateDir, fingerprint: () => fp, notify: () => {} })
+	const run = (fp, checks) => runGate({ prompt_id: 'p' }, root, { checks, stateDir, fingerprint: () => fp })
 	await run('v1', [passing('a')])
 	assert.equal((await run('v2', [failing('a')])).exitCode, 2)
 })
@@ -58,8 +56,8 @@ test('only failing checks are reported, in the declared order, and passing outpu
 	assert.doesNotMatch(stderr, /ok, lots of passing noise|format:check|typecheck/)
 })
 
-test('after MAX_ATTEMPTS blocks the agent may stop and the human is warned on both channels', async () => {
-	const { gate, notified } = harness([failing('test', 'still red')])
+test('after MAX_ATTEMPTS blocks the agent may stop and the human is warned in the terminal', async () => {
+	const { gate } = harness([failing('test', 'still red')])
 	for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
 		const blocked = await gate()
 		assert.equal(blocked.exitCode, 2)
@@ -70,8 +68,6 @@ test('after MAX_ATTEMPTS blocks the agent may stop and the human is warned on bo
 	assert.equal(released.stderr, '')
 	const { systemMessage } = JSON.parse(released.stdout)
 	assert.match(systemMessage, /^⚠ The agent could not fix test after 3 attempts and was allowed to stop\. A human needs to look/)
-	assert.equal(notified.length, 1)
-	assert.match(notified[0].message, /test still failing after 3 attempts/)
 })
 
 test('the last blocked attempt tells the agent to hand the problem to the human', async () => {
@@ -91,12 +87,11 @@ test('a new prompt gets a fresh budget, and so does the turn after an escalation
 })
 
 test('a check that cannot even start escalates at once instead of blaming the code', async () => {
-	const { gate, notified } = harness([passing('a'), { name: 'typecheck', command: '/definitely/not/a/binary', args: [] }])
+	const { gate } = harness([passing('a'), { name: 'typecheck', command: '/definitely/not/a/binary', args: [] }])
 	const { exitCode, stdout, stderr } = await gate()
 	assert.equal(exitCode, 0)
 	assert.equal(stderr, '')
 	assert.match(JSON.parse(stdout).systemMessage, /^⚠ Stop gate could not run typecheck \(.*ENOENT.*\)\. This is a tooling problem/)
-	assert.equal(notified.length, 1)
 })
 
 test('a check that hangs is killed and reported as timed out', async () => {

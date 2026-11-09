@@ -21,7 +21,7 @@ Both hooks are wired in `.claude/settings.json`. They live in `qa/` (not in `.cl
 
 - Runs `format:check`, `qa:eslint`, `typecheck` and `test` in parallel. Silent when they all pass; otherwise exit 2 with only the failing checks, clipped (20 lines and about 4 KB in total), after removing pnpm's banner, `ELIFECYCLE` and vitest's console output from passing tests.
 - **Skips the run** when the working tree is clean or byte-identical (tracked diff plus untracked files) to the last tree that passed, so a conversational turn does not cost a test run. The fingerprint is taken after the checks, because `qa:eslint` may lower `qa/eslint-baseline.json`.
-- **Bounded.** After 3 blocks for the same prompt the agent is allowed to stop and the human is warned twice: a `systemMessage` in the terminal and a desktop notification (macOS). The last blocked attempt tells the agent to hand the problem over. The next turn starts with a fresh budget.
+- **Bounded.** After 3 blocks for the same prompt the agent is allowed to stop and the human is warned with a `systemMessage` in the terminal. The last blocked attempt tells the agent to hand the problem over. The next turn starts with a fresh budget.
 - A check that cannot even start (dependencies missing) escalates at once as a tooling problem instead of burning the attempts.
 - The message tells the agent not to edit the ESLint baseline, the config or the tests to get around a failure. The ratchet closes the same loopholes mechanically.
 
