@@ -3,3 +3,6 @@ node_modules
 dist
 coverage
 .vscode/settings.json
+# Stryker (pnpm qa:mutation): reports and sandboxes
+reports
+.stryker-tmp
