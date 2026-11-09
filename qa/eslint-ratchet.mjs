@@ -5,6 +5,8 @@
 // - In CI (CI=true): a lower count that is not committed in the baseline fails too,
 //   so every reduction travels in the PR that achieves it.
 // - Anywhere: a file with more problems than its baseline (or a new file with any) fails.
+// - In a PR (GITHUB_BASE_REF set): the committed baseline may not allow more problems than
+//   the base branch's baseline, so the baseline cannot be raised by hand to make room.
 //
 // When the total reaches 0 the ratchet behaves as a hard gate.
 import { execFileSync } from 'node:child_process'
@@ -39,6 +41,14 @@ export function compare(baseline, current, { ci }) {
 	return { ok, increased, decreased, newBaseline }
 }
 
+/** Files whose committed baseline allows more problems than the base branch's baseline. */
+export function raisedBaselines(base, head) {
+	return Object.keys(head)
+		.sort()
+		.filter((file) => head[file] > (base[file] ?? 0))
+		.map((file) => ({ file, from: base[file] ?? 0, to: head[file] }))
+}
+
 export const total = (counts) => Object.values(counts).reduce((sum, n) => sum + n, 0)
 
 function sortKeys(object) {
@@ -56,13 +66,27 @@ function runEslint(root) {
 	}
 }
 
+function readBaseBaseline(root, baseRef) {
+	try {
+		return JSON.parse(execFileSync('git', ['show', `${baseRef}:qa/eslint-baseline.json`], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })).files
+	} catch {
+		return null // the base branch has no baseline yet (the PR that introduces it)
+	}
+}
+
 function main() {
 	const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 	const baselinePath = path.join(root, 'qa', 'eslint-baseline.json')
 	const baseline = existsSync(baselinePath) ? JSON.parse(readFileSync(baselinePath, 'utf8')).files : {}
 	const current = countByFile(JSON.parse(runEslint(root)), root)
 	const ci = process.env.CI === 'true'
-	const { ok, increased, decreased, newBaseline } = compare(baseline, current, { ci })
+	const { ok: countsOk, increased, decreased, newBaseline } = compare(baseline, current, { ci })
+
+	const baseRef = process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : null
+	const baseBaseline = baseRef ? readBaseBaseline(root, baseRef) : null
+	const raised = baseBaseline ? raisedBaselines(baseBaseline, baseline) : []
+	for (const { file, from, to } of raised) console.error(`✗ qa/eslint-baseline.json raises ${file} from ${from} to ${to} compared with ${baseRef} (the baseline may only go down)`)
+	const ok = countsOk && raised.length === 0
 
 	for (const { file, from, to } of increased) console.error(`✗ ${file}: ${from} → ${to} ESLint problems (may not increase)`)
 	if (ci) {

@@ -48,6 +48,7 @@ pnpm exec vitest --ui # Open Vitest UI
 pnpm lint         # Run ESLint (typescript-eslint recommended: no `any`, no `@ts-ignore`)
 pnpm format       # Format code with Prettier
 pnpm format:check # Check formatting without writing
+pnpm typecheck    # tsc --noEmit (faster and clearer than a full build)
 pnpm qa:eslint    # ESLint ratchet (the gate CI runs)
 pnpm qa:test      # Tests of the ratchet itself
 ```
@@ -58,7 +59,8 @@ pnpm qa:test      # Tests of the ratchet itself
 
 - A file may never gain problems, and a new file must have none.
 - When you lower a count, `pnpm qa:eslint` rewrites the baseline: **commit `qa/eslint-baseline.json` in the same PR**, or CI fails.
-- Never edit the baseline by hand to make room for new problems.
+- The baseline can only go down: in a PR, CI fails if `qa/eslint-baseline.json` allows more problems for any file than the base branch's baseline.
+- Inline config comments (`eslint-disable…`) have no effect (`noInlineConfig`) and each one counts as an extra problem. Fix the code instead.
 
 ### Installing Dependencies
 

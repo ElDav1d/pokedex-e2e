@@ -11,6 +11,8 @@ export default ts.config(
 	includeIgnoreFile(gitignorePath),
 	// Agent tooling, not product code
 	{ ignores: ['.claude/**'] },
+	// Inline config comments (eslint-disable…) have no effect and are reported, so the ratchet counts them
+	{ linterOptions: { noInlineConfig: true } },
 	js.configs.recommended,
 	...ts.configs.recommended,
 	prettier,

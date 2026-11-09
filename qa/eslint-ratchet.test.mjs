@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { compare, countByFile, total } from './eslint-ratchet.mjs'
+import { compare, countByFile, raisedBaselines, total } from './eslint-ratchet.mjs'
 
 const result = (filePath, errorCount, warningCount = 0) => ({ filePath, errorCount, warningCount })
 
@@ -65,4 +65,16 @@ test('at zero problems the ratchet is a hard gate', () => {
 test('total sums all files', () => {
 	assert.equal(total({ 'a.ts': 2, 'b.ts': 3 }), 5)
 	assert.equal(total({}), 0)
+})
+
+test('raisedBaselines is empty when the PR baseline only goes down', () => {
+	assert.deepEqual(raisedBaselines({ 'a.ts': 3, 'b.ts': 1 }, { 'a.ts': 2 }), [])
+})
+
+test('raisedBaselines catches a baseline raised by hand', () => {
+	assert.deepEqual(raisedBaselines({ 'a.ts': 3 }, { 'a.ts': 5 }), [{ file: 'a.ts', from: 3, to: 5 }])
+})
+
+test('raisedBaselines catches a new file added to the baseline', () => {
+	assert.deepEqual(raisedBaselines({}, { 'new.ts': 1 }), [{ file: 'new.ts', from: 0, to: 1 }])
 })

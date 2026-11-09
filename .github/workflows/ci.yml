@@ -17,6 +17,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The ESLint ratchet compares the PR baseline with the base branch's baseline
+      - name: Fetch base branch
+        if: github.event_name == 'pull_request'
+        run: git fetch --depth=1 origin ${{ github.base_ref }}
+
       # Reads the pnpm version from the packageManager field in package.json
       - uses: pnpm/action-setup@v4
 
@@ -37,6 +42,9 @@ jobs:
       # committed in qa/eslint-baseline.json within the same PR (see qa/eslint-ratchet.mjs).
       - name: ESLint ratchet
         run: pnpm qa:eslint
+
+      - name: Typecheck
+        run: pnpm typecheck
 
       - name: Tests
         run: pnpm test
