@@ -1,1 +1,1 @@
-export { PokemonListSection } from "./ui";
+export { PokemonListSection } from './ui'

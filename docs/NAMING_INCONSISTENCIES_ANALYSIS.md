@@ -18,11 +18,11 @@ This document identifies naming inconsistencies in the codebase that could cause
 
 ### 2. DTO Naming Inconsistency Across Features
 
-| Feature | Convention Used | Examples |
-|---------|----------------|----------|
-| pokemon-list | `Raw{Entity}` | `RawPokemonItem`, `RawPokemonReference` |
-| pokemon-detail | `{Entity}Response` | `PokemonDetailResponse`, `StatResponse` |
-| select-pokemon-type | Inline `{Entity}Response` | `TypeResponse` |
+| Feature             | Convention Used           | Examples                                |
+| ------------------- | ------------------------- | --------------------------------------- |
+| pokemon-list        | `Raw{Entity}`             | `RawPokemonItem`, `RawPokemonReference` |
+| pokemon-detail      | `{Entity}Response`        | `PokemonDetailResponse`, `StatResponse` |
+| select-pokemon-type | Inline `{Entity}Response` | `TypeResponse`                          |
 
 **Why confusing**: Both `Raw` and `Response` mean "direct API response" - new developers won't know which convention to follow.
 
@@ -32,11 +32,11 @@ This document identifies naming inconsistencies in the codebase that could cause
 
 ### 3. Hook Return Interface Naming
 
-| Hook | Interface Name | Style |
-|------|---------------|-------|
-| `usePokemonTypes` | `IUsePokemonTypesReturn` | Old I-prefix convention |
-| `usePokemonList` | `UsePokemonListResult` | Modern style |
-| `usePokemonDetail` | `UsePokemonDetailResult` | Modern style |
+| Hook               | Interface Name           | Style                   |
+| ------------------ | ------------------------ | ----------------------- |
+| `usePokemonTypes`  | `IUsePokemonTypesReturn` | Old I-prefix convention |
+| `usePokemonList`   | `UsePokemonListResult`   | Modern style            |
+| `usePokemonDetail` | `UsePokemonDetailResult` | Modern style            |
 
 **Fix**: Rename `IUsePokemonTypesReturn` → `UsePokemonTypesResult`
 
@@ -72,13 +72,13 @@ findByName(name: string): Promise<PokemonDetail>       // Clear singular
 
 ## Summary: Recommended Actions
 
-| Priority | Issue | Action |
-|----------|-------|--------|
-| Critical | File typo | Rename `SortPokemonLIstByHeightUseCase.ts` → `SortPokemonsByHeightUseCase.ts` |
-| Critical | DTO naming | Standardize `pokemon-detail` DTOs to use `Raw{Entity}` convention |
-| Moderate | Hook interface | Rename `IUsePokemonTypesReturn` → `UsePokemonTypesResult` |
-| Moderate | Repository method | Rename `findDetailsByName` → `findByName` |
-| Minor | Orphaned file | Move/consolidate `entities.ts` |
+| Priority | Issue             | Action                                                                        |
+| -------- | ----------------- | ----------------------------------------------------------------------------- |
+| Critical | File typo         | Rename `SortPokemonLIstByHeightUseCase.ts` → `SortPokemonsByHeightUseCase.ts` |
+| Critical | DTO naming        | Standardize `pokemon-detail` DTOs to use `Raw{Entity}` convention             |
+| Moderate | Hook interface    | Rename `IUsePokemonTypesReturn` → `UsePokemonTypesResult`                     |
+| Moderate | Repository method | Rename `findDetailsByName` → `findByName`                                     |
+| Minor    | Orphaned file     | Move/consolidate `entities.ts`                                                |
 
 ---
 

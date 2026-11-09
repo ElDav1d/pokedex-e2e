@@ -1,19 +1,19 @@
-import { HttpClient } from "../http/HttpClient";
+import { HttpClient } from '../http/HttpClient'
 
 export class FetchHttpClient implements HttpClient {
-  constructor(private readonly baseUrl: string) {}
+	constructor(private readonly baseUrl: string) {}
 
-  private buildUrl(path: string): string {
-    return `${this.baseUrl}${path}`;
-  }
+	private buildUrl(path: string): string {
+		return `${this.baseUrl}${path}`
+	}
 
-  async get<T>(path: string): Promise<T> {
-    const response = await fetch(this.buildUrl(path));
+	async get<T>(path: string): Promise<T> {
+		const response = await fetch(this.buildUrl(path))
 
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
+		if (!response.ok) {
+			throw new Error(`HTTP error! status: ${response.status}`)
+		}
 
-    return response.json() as Promise<T>;
-  }
+		return response.json() as Promise<T>
+	}
 }

@@ -1,1 +1,1 @@
-export const DEFAULT_POKEMON_TYPE = "normal";
+export const DEFAULT_POKEMON_TYPE = 'normal'

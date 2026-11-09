@@ -18,13 +18,13 @@ UI → Infrastructure → Application → Domain
 
 ```typescript
 // ✅ CORRECT
-Domain/Entity.ts  // Imports nothing
-Application/UseCase.ts  // Imports Domain
-Infrastructure/Repository.ts  // Imports Domain
-UI/Component.tsx  // Imports Infrastructure
+Domain / Entity.ts // Imports nothing
+Application / UseCase.ts // Imports Domain
+Infrastructure / Repository.ts // Imports Domain
+UI / Component.tsx // Imports Infrastructure
 
 // ❌ INCORRECT
-Domain/Entity.ts  // Imports fetch, React, Redux ← NO!
+Domain / Entity.ts // Imports fetch, React, Redux ← NO!
 ```
 
 ---
@@ -33,12 +33,12 @@ Domain/Entity.ts  // Imports fetch, React, Redux ← NO!
 
 Each layer has ONE clear responsibility:
 
-| Layer | Responsibility | Contains | Does NOT contain |
-|-------|----------------|----------|------------------|
-| **Domain** | Pure business rules | Entities, Value Objects, Ports | React, HTTP, Redux |
-| **Application** | Orchestrate domain | Use Cases, ViewModels | React, HTTP, Redux |
-| **Infrastructure** | Technical adapters | HTTP, React hooks, Redux | Business logic |
-| **UI** | Presentation | React Components | Business logic, HTTP |
+| Layer              | Responsibility      | Contains                       | Does NOT contain     |
+| ------------------ | ------------------- | ------------------------------ | -------------------- |
+| **Domain**         | Pure business rules | Entities, Value Objects, Ports | React, HTTP, Redux   |
+| **Application**    | Orchestrate domain  | Use Cases, ViewModels          | React, HTTP, Redux   |
+| **Infrastructure** | Technical adapters  | HTTP, React hooks, Redux       | Business logic       |
+| **UI**             | Presentation        | React Components               | Business logic, HTTP |
 
 ---
 
@@ -57,17 +57,18 @@ Each layer has ONE clear responsibility:
 ```
 
 **Example:**
+
 ```typescript
 // Domain defines the PORT
 export interface PokemonRepository {
-  findAllByType(type: PokemonType): Promise<PokemonListItem[]>;
+	findAllByType(type: PokemonType): Promise<PokemonListItem[]>
 }
 
 // Infrastructure implements the ADAPTER
 export class HttpPokemonRepository implements PokemonRepository {
-  async findAllByType(type: PokemonType): Promise<PokemonListItem[]> {
-    // Implementation with HTTP
-  }
+	async findAllByType(type: PokemonType): Promise<PokemonListItem[]> {
+		// Implementation with HTTP
+	}
 }
 ```
 
@@ -154,52 +155,56 @@ src/features/{feature-name}/
 ### Index File Patterns
 
 **Entities index (`domain/entities/index.ts`):**
+
 ```typescript
-export { FavoritePokemon } from "./FavoritePokemon";
-export { PokemonDetail } from "./PokemonDetail";
+export { FavoritePokemon } from './FavoritePokemon'
+export { PokemonDetail } from './PokemonDetail'
 ```
 
 **Value Objects index (`domain/value-objects/index.ts`):**
+
 ```typescript
-export { FavoritePokemonId } from "./FavoritePokemonId";
-export { PokemonStat } from "./PokemonStat";
+export { FavoritePokemonId } from './FavoritePokemonId'
+export { PokemonStat } from './PokemonStat'
 ```
 
 **Ports index (`domain/ports/index.ts`):**
+
 ```typescript
 // ⚠️ Use `export type` for interfaces
-export type { FavoritesRepository } from "./FavoritesRepository";
-export type { PokemonDetailRepository } from "./PokemonDetailRepository";
+export type { FavoritesRepository } from './FavoritesRepository'
+export type { PokemonDetailRepository } from './PokemonDetailRepository'
 ```
 
 **Domain root index (`domain/index.ts`):**
+
 ```typescript
 // Re-export from all sublayers
-export * from "./entities";
-export * from "./value-objects";
-export * from "./ports";
-export * from "./constants";
+export * from './entities'
+export * from './value-objects'
+export * from './ports'
+export * from './constants'
 ```
 
 ### Rules
 
-| Rule | Example |
-|------|---------|
-| ✅ Use `export type` for interfaces | `export type { Repository } from "./Repository"` |
-| ✅ Use regular `export` for classes | `export { Entity } from "./Entity"` |
-| ✅ Domain index aggregates sublayers | `export * from "./entities"` |
-| ❌ Never export private/internal code | Don't export helpers meant for internal use |
-| ❌ Avoid circular dependencies | Index A should not import from Index B if B imports from A |
+| Rule                                  | Example                                                    |
+| ------------------------------------- | ---------------------------------------------------------- |
+| ✅ Use `export type` for interfaces   | `export type { Repository } from "./Repository"`           |
+| ✅ Use regular `export` for classes   | `export { Entity } from "./Entity"`                        |
+| ✅ Domain index aggregates sublayers  | `export * from "./entities"`                               |
+| ❌ Never export private/internal code | Don't export helpers meant for internal use                |
+| ❌ Avoid circular dependencies        | Index A should not import from Index B if B imports from A |
 
 ### Consumer Usage
 
 ```typescript
 // ✅ GOOD: Clean import from layer root
-import { FavoritePokemon, FavoritePokemonId, FavoritesRepository } from "../domain";
+import { FavoritePokemon, FavoritePokemonId, FavoritesRepository } from '../domain'
 
 // ❌ BAD: Deep imports (couples to internal structure)
-import { FavoritePokemon } from "../domain/entities/FavoritePokemon";
-import { FavoritePokemonId } from "../domain/value-objects/FavoritePokemonId";
+import { FavoritePokemon } from '../domain/entities/FavoritePokemon'
+import { FavoritePokemonId } from '../domain/value-objects/FavoritePokemonId'
 ```
 
 ---
@@ -224,13 +229,13 @@ Let's develop a hypothetical feature: **"Pokemon Favorites"** (marking Pokemon a
 
 ### **Key differences:**
 
-| Aspect | Value Object | Entity |
-|--------|-------------|--------|
-| **Identified by** | Its value | Its unique ID |
-| **Comparison** | `value === other.value` | `id.equals(other.id)` |
-| **Immutability** | ✅ Immutable | Can mutate |
+| Aspect              | Value Object                      | Entity                        |
+| ------------------- | --------------------------------- | ----------------------------- |
+| **Identified by**   | Its value                         | Its unique ID                 |
+| **Comparison**      | `value === other.value`           | `id.equals(other.id)`         |
+| **Immutability**    | ✅ Immutable                      | Can mutate                    |
 | **Interchangeable** | ✅ Yes (same value = same object) | ❌ No (same ID = same entity) |
-| **Has methods** | ✅ YES (about its value) | ✅ YES (business logic) |
+| **Has methods**     | ✅ YES (about its value)          | ✅ YES (business logic)       |
 
 ---
 
@@ -240,30 +245,31 @@ Let's develop a hypothetical feature: **"Pokemon Favorites"** (marking Pokemon a
 
 ```typescript
 class FavoritePokemonId {
-  readonly value: string; // "25"
+	readonly value: string // "25"
 
-  constructor(id: string) {
-    if (!this.isValid(id)) throw new Error('Invalid ID');
-    this.value = id;
-  }
+	constructor(id: string) {
+		if (!this.isValid(id)) throw new Error('Invalid ID')
+		this.value = id
+	}
 
-  // ✅ Methods that operate on the VALUE
-  equals(other: FavoritePokemonId): boolean {
-    return this.value === other.value; // Compares by VALUE
-  }
+	// ✅ Methods that operate on the VALUE
+	equals(other: FavoritePokemonId): boolean {
+		return this.value === other.value // Compares by VALUE
+	}
 
-  toString(): string {
-    return this.value;
-  }
+	toString(): string {
+		return this.value
+	}
 }
 
 // Two IDs with the same number are INTERCHANGEABLE
-const id1 = new FavoritePokemonId('25');
-const id2 = new FavoritePokemonId('25');
-id1.equals(id2); // true → They are "the same"
+const id1 = new FavoritePokemonId('25')
+const id2 = new FavoritePokemonId('25')
+id1.equals(id2) // true → They are "the same"
 ```
 
 **Why is it a Value Object?**
+
 - Compared by **value** (the number "25")
 - Is **immutable** (you can't change the value)
 - Two instances with the same value are **interchangeable**
@@ -275,40 +281,41 @@ id1.equals(id2); // true → They are "the same"
 
 ```typescript
 class FavoritePokemon {
-  readonly id: FavoritePokemonId; // ← Unique identifier
-  readonly name: string;
-  readonly imageUrl: string;
-  readonly addedAt: Date;
+	readonly id: FavoritePokemonId // ← Unique identifier
+	readonly name: string
+	readonly imageUrl: string
+	readonly addedAt: Date
 
-  constructor(id: FavoritePokemonId, name: string, imageUrl: string, addedAt: Date) {
-    this.id = id;
-    this.name = name;
-    this.imageUrl = imageUrl;
-    this.addedAt = addedAt;
-  }
+	constructor(id: FavoritePokemonId, name: string, imageUrl: string, addedAt: Date) {
+		this.id = id
+		this.name = name
+		this.imageUrl = imageUrl
+		this.addedAt = addedAt
+	}
 
-  // ✅ Methods of BUSINESS LOGIC
-  isRecentlyAdded(): boolean {
-    const now = new Date();
-    const dayInMs = 24 * 60 * 60 * 1000;
-    const diff = now.getTime() - this.addedAt.getTime();
-    return diff < dayInMs;
-  }
+	// ✅ Methods of BUSINESS LOGIC
+	isRecentlyAdded(): boolean {
+		const now = new Date()
+		const dayInMs = 24 * 60 * 60 * 1000
+		const diff = now.getTime() - this.addedAt.getTime()
+		return diff < dayInMs
+	}
 
-  equals(other: FavoritePokemon): boolean {
-    return this.id.equals(other.id); // Compares by IDENTITY (ID)
-  }
+	equals(other: FavoritePokemon): boolean {
+		return this.id.equals(other.id) // Compares by IDENTITY (ID)
+	}
 }
 
 // Two favorites with the same ID are THE SAME ENTITY (NOT interchangeable)
-const fav1 = new FavoritePokemon(id1, 'pikachu', 'url1', date1);
-const fav2 = new FavoritePokemon(id2, 'pikachu-shiny', 'url2', date2);
+const fav1 = new FavoritePokemon(id1, 'pikachu', 'url1', date1)
+const fav2 = new FavoritePokemon(id2, 'pikachu-shiny', 'url2', date2)
 
-fav1.equals(fav2); // true → Same favorite (same ID)
+fav1.equals(fav2) // true → Same favorite (same ID)
 // But they are NOT interchangeable (different data, different instances)
 ```
 
 **Why is it an Entity?**
+
 - Compared by **identity** (its ID)
 - Can have complex business logic (`isRecentlyAdded()`)
 - Two instances with the same ID represent **the same entity**
@@ -321,6 +328,7 @@ fav1.equals(fav2); // true → Same favorite (same ID)
 **Question:** Are two instances with the same values interchangeable?
 
 - **YES** → Value Object
+
   - `FavoritePokemonId('25')` and `FavoritePokemonId('25')` are **the same**
   - I can use any of them interchangeably
 
@@ -333,36 +341,39 @@ fav1.equals(fav2); // true → Same favorite (same ID)
 ### **Why does `FavoritePokemonId` have methods?**
 
 **1. `equals()` - To compare by value:**
+
 ```typescript
-const id1 = new FavoritePokemonId('25');
-const id2 = new FavoritePokemonId('25');
+const id1 = new FavoritePokemonId('25')
+const id2 = new FavoritePokemonId('25')
 
 // ✅ More expressive than comparing strings
-id1.equals(id2); // true
+id1.equals(id2) // true
 
 // vs
 
 // ❌ Less expressive, exposes implementation
-id1.value === id2.value;
+id1.value === id2.value
 ```
 
 **2. `toString()` - For representation:**
-```typescript
-const id = new FavoritePokemonId('25');
 
-console.log(`Pokemon ID: ${id}`); // "Pokemon ID: 25"
+```typescript
+const id = new FavoritePokemonId('25')
+
+console.log(`Pokemon ID: ${id}`) // "Pokemon ID: 25"
 // Can change format without breaking code
 ```
 
 **3. Validation - To guarantee invariants:**
+
 ```typescript
 // ✅ Centralized validation in constructor
-const id = new FavoritePokemonId('25'); // OK
-const invalid = new FavoritePokemonId('abc'); // ❌ Throw error
+const id = new FavoritePokemonId('25') // OK
+const invalid = new FavoritePokemonId('abc') // ❌ Throw error
 
 // Guarantee: if a FavoritePokemonId exists, it's VALID
 function addToFavorites(id: FavoritePokemonId) {
-  // No need to validate here, it already comes validated
+	// No need to validate here, it already comes validated
 }
 ```
 
@@ -390,47 +401,48 @@ If you need to better understand the difference between Value Objects and Entiti
  * - Immutable (readonly)
  */
 export class FavoritePokemonId {
-  public readonly value: string;
+	public readonly value: string
 
-  constructor(id: string) {
-    // ✅ Validation in constructor
-    if (!id || id.trim().length === 0) {
-      throw new Error('Pokemon ID cannot be empty');
-    }
+	constructor(id: string) {
+		// ✅ Validation in constructor
+		if (!id || id.trim().length === 0) {
+			throw new Error('Pokemon ID cannot be empty')
+		}
 
-    if (!this.isValidId(id)) {
-      throw new Error(`Invalid Pokemon ID: ${id}`);
-    }
+		if (!this.isValidId(id)) {
+			throw new Error(`Invalid Pokemon ID: ${id}`)
+		}
 
-    this.value = id;
-  }
+		this.value = id
+	}
 
-  /**
-   * Validates that the ID has correct format
-   * In Pokemon, IDs are positive numbers
-   */
-  private isValidId(id: string): boolean {
-    const numericId = parseInt(id, 10);
-    return !isNaN(numericId) && numericId > 0;
-  }
+	/**
+	 * Validates that the ID has correct format
+	 * In Pokemon, IDs are positive numbers
+	 */
+	private isValidId(id: string): boolean {
+		const numericId = parseInt(id, 10)
+		return !isNaN(numericId) && numericId > 0
+	}
 
-  /**
-   * Compare two IDs
-   */
-  equals(other: FavoritePokemonId): boolean {
-    return this.value === other.value;
-  }
+	/**
+	 * Compare two IDs
+	 */
+	equals(other: FavoritePokemonId): boolean {
+		return this.value === other.value
+	}
 
-  /**
-   * Representation as string
-   */
-  toString(): string {
-    return this.value;
-  }
+	/**
+	 * Representation as string
+	 */
+	toString(): string {
+		return this.value
+	}
 }
 ```
 
 **✅ Why Value Object:**
+
 - Encapsulates validation
 - Prevents invalid IDs throughout the app
 - Is immutable (security)
@@ -442,26 +454,26 @@ export class FavoritePokemonId {
 // domain/value-objects/__tests__/FavoritePokemonId.test.ts
 
 it('should create valid ID', () => {
-  const id = new FavoritePokemonId('25');
-  expect(id.value).toBe('25');
-});
+	const id = new FavoritePokemonId('25')
+	expect(id.value).toBe('25')
+})
 
 it('should throw error for empty ID', () => {
-  expect(() => new FavoritePokemonId('')).toThrow('cannot be empty');
-});
+	expect(() => new FavoritePokemonId('')).toThrow('cannot be empty')
+})
 
 it('should throw error for invalid ID', () => {
-  expect(() => new FavoritePokemonId('abc')).toThrow('Invalid Pokemon ID');
-});
+	expect(() => new FavoritePokemonId('abc')).toThrow('Invalid Pokemon ID')
+})
 
 it('should compare two IDs correctly', () => {
-  const id1 = new FavoritePokemonId('25');
-  const id2 = new FavoritePokemonId('25');
-  const id3 = new FavoritePokemonId('26');
+	const id1 = new FavoritePokemonId('25')
+	const id2 = new FavoritePokemonId('25')
+	const id3 = new FavoritePokemonId('26')
 
-  expect(id1.equals(id2)).toBe(true);
-  expect(id1.equals(id3)).toBe(false);
-});
+	expect(id1.equals(id2)).toBe(true)
+	expect(id1.equals(id3)).toBe(false)
+})
 ```
 
 ---
@@ -471,7 +483,7 @@ it('should compare two IDs correctly', () => {
 **Location:** `src/features/pokemon-favorites/domain/entities/FavoritePokemon.ts`
 
 ```typescript
-import { FavoritePokemonId } from '../value-objects/FavoritePokemonId';
+import { FavoritePokemonId } from '../value-objects/FavoritePokemonId'
 
 /**
  * Entity that represents a favorite Pokemon
@@ -482,86 +494,77 @@ import { FavoritePokemonId } from '../value-objects/FavoritePokemonId';
  * - Maintain business invariants
  */
 export class FavoritePokemon {
-  public readonly id: FavoritePokemonId;
-  public readonly name: string;
-  public readonly imageUrl: string;
-  public readonly addedAt: Date;
+	public readonly id: FavoritePokemonId
+	public readonly name: string
+	public readonly imageUrl: string
+	public readonly addedAt: Date
 
-  constructor(
-    id: FavoritePokemonId,
-    name: string,
-    imageUrl: string,
-    addedAt: Date = new Date()
-  ) {
-    // ✅ Business validations
-    if (!name || name.trim().length === 0) {
-      throw new Error('Pokemon name cannot be empty');
-    }
+	constructor(id: FavoritePokemonId, name: string, imageUrl: string, addedAt: Date = new Date()) {
+		// ✅ Business validations
+		if (!name || name.trim().length === 0) {
+			throw new Error('Pokemon name cannot be empty')
+		}
 
-    if (!imageUrl || !this.isValidUrl(imageUrl)) {
-      throw new Error('Invalid image URL');
-    }
+		if (!imageUrl || !this.isValidUrl(imageUrl)) {
+			throw new Error('Invalid image URL')
+		}
 
-    this.id = id;
-    this.name = name;
-    this.imageUrl = imageUrl;
-    this.addedAt = addedAt;
-  }
+		this.id = id
+		this.name = name
+		this.imageUrl = imageUrl
+		this.addedAt = addedAt
+	}
 
-  /**
-   * Business rule: Is it a recent favorite?
-   * (added in the last 24 hours)
-   */
-  isRecentlyAdded(): boolean {
-    const now = new Date();
-    const dayInMs = 24 * 60 * 60 * 1000;
-    const diff = now.getTime() - this.addedAt.getTime();
-    return diff < dayInMs;
-  }
+	/**
+	 * Business rule: Is it a recent favorite?
+	 * (added in the last 24 hours)
+	 */
+	isRecentlyAdded(): boolean {
+		const now = new Date()
+		const dayInMs = 24 * 60 * 60 * 1000
+		const diff = now.getTime() - this.addedAt.getTime()
+		return diff < dayInMs
+	}
 
-  /**
-   * Business rule: Get capitalized name
-   */
-  getDisplayName(): string {
-    return this.name.charAt(0).toUpperCase() + this.name.slice(1);
-  }
+	/**
+	 * Business rule: Get capitalized name
+	 */
+	getDisplayName(): string {
+		return this.name.charAt(0).toUpperCase() + this.name.slice(1)
+	}
 
-  /**
-   * Serialize for persistence
-   */
-  toJSON(): Record<string, unknown> {
-    return {
-      id: this.id.value,
-      name: this.name,
-      imageUrl: this.imageUrl,
-      addedAt: this.addedAt.toISOString(),
-    };
-  }
+	/**
+	 * Serialize for persistence
+	 */
+	toJSON(): Record<string, unknown> {
+		return {
+			id: this.id.value,
+			name: this.name,
+			imageUrl: this.imageUrl,
+			addedAt: this.addedAt.toISOString()
+		}
+	}
 
-  /**
-   * Deserialize from JSON
-   */
-  static fromJSON(data: any): FavoritePokemon {
-    return new FavoritePokemon(
-      new FavoritePokemonId(data.id),
-      data.name,
-      data.imageUrl,
-      new Date(data.addedAt)
-    );
-  }
+	/**
+	 * Deserialize from JSON
+	 */
+	static fromJSON(data: any): FavoritePokemon {
+		return new FavoritePokemon(new FavoritePokemonId(data.id), data.name, data.imageUrl, new Date(data.addedAt))
+	}
 
-  private isValidUrl(url: string): boolean {
-    try {
-      new URL(url);
-      return true;
-    } catch {
-      return false;
-    }
-  }
+	private isValidUrl(url: string): boolean {
+		try {
+			new URL(url)
+			return true
+		} catch {
+			return false
+		}
+	}
 }
 ```
 
 **✅ Why Entity (not interface):**
+
 - Encapsulates behavior (`isRecentlyAdded()`, `getDisplayName()`)
 - Validates business invariants
 - Serialization methods
@@ -574,8 +577,8 @@ export class FavoritePokemon {
 **Location:** `src/features/pokemon-favorites/domain/ports/FavoritesRepository.ts`
 
 ```typescript
-import { FavoritePokemon } from '../entities/FavoritePokemon';
-import { FavoritePokemonId } from '../value-objects/FavoritePokemonId';
+import { FavoritePokemon } from '../entities/FavoritePokemon'
+import { FavoritePokemonId } from '../value-objects/FavoritePokemonId'
 
 /**
  * Port (interface) that defines the repository contract
@@ -593,39 +596,40 @@ import { FavoritePokemonId } from '../value-objects/FavoritePokemonId';
  * That's decided by the infrastructure layer.
  */
 export interface FavoritesRepository {
-  /**
-   * Get all favorites
-   */
-  findAll(): Promise<FavoritePokemon[]>;
+	/**
+	 * Get all favorites
+	 */
+	findAll(): Promise<FavoritePokemon[]>
 
-  /**
-   * Get a favorite by ID
-   */
-  findById(id: FavoritePokemonId): Promise<FavoritePokemon | null>;
+	/**
+	 * Get a favorite by ID
+	 */
+	findById(id: FavoritePokemonId): Promise<FavoritePokemon | null>
 
-  /**
-   * Add a favorite
-   */
-  add(favorite: FavoritePokemon): Promise<void>;
+	/**
+	 * Add a favorite
+	 */
+	add(favorite: FavoritePokemon): Promise<void>
 
-  /**
-   * Remove a favorite
-   */
-  remove(id: FavoritePokemonId): Promise<void>;
+	/**
+	 * Remove a favorite
+	 */
+	remove(id: FavoritePokemonId): Promise<void>
 
-  /**
-   * Check if a Pokemon is favorite
-   */
-  isFavorite(id: FavoritePokemonId): Promise<boolean>;
+	/**
+	 * Check if a Pokemon is favorite
+	 */
+	isFavorite(id: FavoritePokemonId): Promise<boolean>
 
-  /**
-   * Get count of favorites
-   */
-  count(): Promise<number>;
+	/**
+	 * Get count of favorites
+	 */
+	count(): Promise<number>
 }
 ```
 
 **✅ Why Port (interface):**
+
 - Defines the contract
 - Domain doesn't depend on implementation
 - Facilitates testing (mocks)
@@ -640,17 +644,17 @@ export interface FavoritesRepository {
 **Location:** `src/features/pokemon-favorites/application/use-cases/add-to-favorites/AddToFavoritesUseCase.ts`
 
 ```typescript
-import { FavoritePokemon } from '../../../domain/entities/FavoritePokemon';
-import { FavoritePokemonId } from '../../../domain/value-objects/FavoritePokemonId';
-import { FavoritesRepository } from '../../../domain/ports/FavoritesRepository';
+import { FavoritePokemon } from '../../../domain/entities/FavoritePokemon'
+import { FavoritePokemonId } from '../../../domain/value-objects/FavoritePokemonId'
+import { FavoritesRepository } from '../../../domain/ports/FavoritesRepository'
 
 /**
  * DTO for the use case
  */
 export interface AddToFavoritesInput {
-  id: string;
-  name: string;
-  imageUrl: string;
+	id: string
+	name: string
+	imageUrl: string
 }
 
 /**
@@ -664,28 +668,24 @@ export interface AddToFavoritesInput {
  * - Does NOT contain implementation details (that goes in Infrastructure)
  */
 export class AddToFavoritesUseCase {
-  constructor(private readonly repository: FavoritesRepository) {}
+	constructor(private readonly repository: FavoritesRepository) {}
 
-  async execute(input: AddToFavoritesInput): Promise<void> {
-    // 1. Create Value Object (with validation)
-    const pokemonId = new FavoritePokemonId(input.id);
+	async execute(input: AddToFavoritesInput): Promise<void> {
+		// 1. Create Value Object (with validation)
+		const pokemonId = new FavoritePokemonId(input.id)
 
-    // 2. Check if already favorite
-    const alreadyFavorite = await this.repository.isFavorite(pokemonId);
-    if (alreadyFavorite) {
-      throw new Error(`Pokemon ${input.name} is already in favorites`);
-    }
+		// 2. Check if already favorite
+		const alreadyFavorite = await this.repository.isFavorite(pokemonId)
+		if (alreadyFavorite) {
+			throw new Error(`Pokemon ${input.name} is already in favorites`)
+		}
 
-    // 3. Create entity (with validation)
-    const favorite = new FavoritePokemon(
-      pokemonId,
-      input.name,
-      input.imageUrl
-    );
+		// 3. Create entity (with validation)
+		const favorite = new FavoritePokemon(pokemonId, input.name, input.imageUrl)
 
-    // 4. Persist
-    await this.repository.add(favorite);
-  }
+		// 4. Persist
+		await this.repository.add(favorite)
+	}
 }
 ```
 
@@ -694,59 +694,59 @@ export class AddToFavoritesUseCase {
 ```typescript
 // add-to-favorites/__tests__/AddToFavoritesUseCase.test.ts
 
-let useCase: AddToFavoritesUseCase;
-let mockRepository: jest.Mocked<FavoritesRepository>;
+let useCase: AddToFavoritesUseCase
+let mockRepository: jest.Mocked<FavoritesRepository>
 
 beforeEach(() => {
-  mockRepository = {
-    findAll: jest.fn(),
-    findById: jest.fn(),
-    add: jest.fn(),
-    remove: jest.fn(),
-    isFavorite: jest.fn(),
-    count: jest.fn(),
-  };
+	mockRepository = {
+		findAll: jest.fn(),
+		findById: jest.fn(),
+		add: jest.fn(),
+		remove: jest.fn(),
+		isFavorite: jest.fn(),
+		count: jest.fn()
+	}
 
-  useCase = new AddToFavoritesUseCase(mockRepository);
-});
+	useCase = new AddToFavoritesUseCase(mockRepository)
+})
 
 it('should add pokemon to favorites', async () => {
-  mockRepository.isFavorite.mockResolvedValue(false);
+	mockRepository.isFavorite.mockResolvedValue(false)
 
-  await useCase.execute({
-    id: '25',
-    name: 'pikachu',
-    imageUrl: 'https://example.com/pikachu.png',
-  });
+	await useCase.execute({
+		id: '25',
+		name: 'pikachu',
+		imageUrl: 'https://example.com/pikachu.png'
+	})
 
-  expect(mockRepository.add).toHaveBeenCalledWith(
-    expect.objectContaining({
-      name: 'pikachu',
-    })
-  );
-});
+	expect(mockRepository.add).toHaveBeenCalledWith(
+		expect.objectContaining({
+			name: 'pikachu'
+		})
+	)
+})
 
 it('should throw error if already favorite', async () => {
-  mockRepository.isFavorite.mockResolvedValue(true);
+	mockRepository.isFavorite.mockResolvedValue(true)
 
-  await expect(
-    useCase.execute({
-      id: '25',
-      name: 'pikachu',
-      imageUrl: 'https://example.com/pikachu.png',
-    })
-  ).rejects.toThrow('already in favorites');
-});
+	await expect(
+		useCase.execute({
+			id: '25',
+			name: 'pikachu',
+			imageUrl: 'https://example.com/pikachu.png'
+		})
+	).rejects.toThrow('already in favorites')
+})
 
 it('should throw error for invalid ID', async () => {
-  await expect(
-    useCase.execute({
-      id: 'invalid',
-      name: 'pikachu',
-      imageUrl: 'https://example.com/pikachu.png',
-    })
-  ).rejects.toThrow('Invalid Pokemon ID');
-});
+	await expect(
+		useCase.execute({
+			id: 'invalid',
+			name: 'pikachu',
+			imageUrl: 'https://example.com/pikachu.png'
+		})
+	).rejects.toThrow('Invalid Pokemon ID')
+})
 ```
 
 ---
@@ -756,23 +756,23 @@ it('should throw error for invalid ID', async () => {
 **Location:** `src/features/pokemon-favorites/application/use-cases/remove-from-favorites/RemoveFromFavoritesUseCase.ts`
 
 ```typescript
-import { FavoritePokemonId } from '../../../domain/value-objects/FavoritePokemonId';
-import { FavoritesRepository } from '../../../domain/ports/FavoritesRepository';
+import { FavoritePokemonId } from '../../../domain/value-objects/FavoritePokemonId'
+import { FavoritesRepository } from '../../../domain/ports/FavoritesRepository'
 
 export class RemoveFromFavoritesUseCase {
-  constructor(private readonly repository: FavoritesRepository) {}
+	constructor(private readonly repository: FavoritesRepository) {}
 
-  async execute(pokemonId: string): Promise<void> {
-    const id = new FavoritePokemonId(pokemonId);
+	async execute(pokemonId: string): Promise<void> {
+		const id = new FavoritePokemonId(pokemonId)
 
-    // Verify it exists
-    const favorite = await this.repository.findById(id);
-    if (!favorite) {
-      throw new Error('Pokemon is not in favorites');
-    }
+		// Verify it exists
+		const favorite = await this.repository.findById(id)
+		if (!favorite) {
+			throw new Error('Pokemon is not in favorites')
+		}
 
-    await this.repository.remove(id);
-  }
+		await this.repository.remove(id)
+	}
 }
 ```
 
@@ -783,10 +783,10 @@ export class RemoveFromFavoritesUseCase {
 **Location:** `src/features/pokemon-favorites/application/view-models/FavoritesViewModel.ts`
 
 ```typescript
-import { FavoritePokemon } from '../../domain/entities/FavoritePokemon';
-import { FavoritesRepository } from '../../domain/ports/FavoritesRepository';
-import { AddToFavoritesUseCase } from '../use-cases/add-to-favorites/AddToFavoritesUseCase';
-import { RemoveFromFavoritesUseCase } from '../use-cases/remove-from-favorites/RemoveFromFavoritesUseCase';
+import { FavoritePokemon } from '../../domain/entities/FavoritePokemon'
+import { FavoritesRepository } from '../../domain/ports/FavoritesRepository'
+import { AddToFavoritesUseCase } from '../use-cases/add-to-favorites/AddToFavoritesUseCase'
+import { RemoveFromFavoritesUseCase } from '../use-cases/remove-from-favorites/RemoveFromFavoritesUseCase'
 
 /**
  * ViewModel: Coordinates use cases for the view
@@ -798,49 +798,49 @@ import { RemoveFromFavoritesUseCase } from '../use-cases/remove-from-favorites/R
  * - Does NOT contain React logic
  */
 export class FavoritesViewModel {
-  private addUseCase: AddToFavoritesUseCase;
-  private removeUseCase: RemoveFromFavoritesUseCase;
+	private addUseCase: AddToFavoritesUseCase
+	private removeUseCase: RemoveFromFavoritesUseCase
 
-  constructor(private readonly repository: FavoritesRepository) {
-    this.addUseCase = new AddToFavoritesUseCase(repository);
-    this.removeUseCase = new RemoveFromFavoritesUseCase(repository);
-  }
+	constructor(private readonly repository: FavoritesRepository) {
+		this.addUseCase = new AddToFavoritesUseCase(repository)
+		this.removeUseCase = new RemoveFromFavoritesUseCase(repository)
+	}
 
-  /**
-   * Get all favorites
-   */
-  async getFavorites(): Promise<FavoritePokemon[]> {
-    return this.repository.findAll();
-  }
+	/**
+	 * Get all favorites
+	 */
+	async getFavorites(): Promise<FavoritePokemon[]> {
+		return this.repository.findAll()
+	}
 
-  /**
-   * Add to favorites
-   */
-  async addToFavorites(id: string, name: string, imageUrl: string): Promise<void> {
-    await this.addUseCase.execute({ id, name, imageUrl });
-  }
+	/**
+	 * Add to favorites
+	 */
+	async addToFavorites(id: string, name: string, imageUrl: string): Promise<void> {
+		await this.addUseCase.execute({ id, name, imageUrl })
+	}
 
-  /**
-   * Remove from favorites
-   */
-  async removeFromFavorites(id: string): Promise<void> {
-    await this.removeUseCase.execute(id);
-  }
+	/**
+	 * Remove from favorites
+	 */
+	async removeFromFavorites(id: string): Promise<void> {
+		await this.removeUseCase.execute(id)
+	}
 
-  /**
-   * Check if it's favorite
-   */
-  async isFavorite(id: string): Promise<boolean> {
-    const pokemonId = new FavoritePokemonId(id);
-    return this.repository.isFavorite(pokemonId);
-  }
+	/**
+	 * Check if it's favorite
+	 */
+	async isFavorite(id: string): Promise<boolean> {
+		const pokemonId = new FavoritePokemonId(id)
+		return this.repository.isFavorite(pokemonId)
+	}
 
-  /**
-   * Get count of favorites
-   */
-  async getFavoritesCount(): Promise<number> {
-    return this.repository.count();
-  }
+	/**
+	 * Get count of favorites
+	 */
+	async getFavoritesCount(): Promise<number> {
+		return this.repository.count()
+	}
 }
 ```
 
@@ -853,9 +853,9 @@ export class FavoritesViewModel {
 **Location:** `src/features/pokemon-favorites/infrastructure/storage/LocalStorageFavoritesRepository.ts`
 
 ```typescript
-import { FavoritePokemon } from '../../domain/entities/FavoritePokemon';
-import { FavoritePokemonId } from '../../domain/value-objects/FavoritePokemonId';
-import { FavoritesRepository } from '../../domain/ports/FavoritesRepository';
+import { FavoritePokemon } from '../../domain/entities/FavoritePokemon'
+import { FavoritePokemonId } from '../../domain/value-objects/FavoritePokemonId'
+import { FavoritesRepository } from '../../domain/ports/FavoritesRepository'
 
 /**
  * Adapter that implements FavoritesRepository using localStorage
@@ -867,61 +867,62 @@ import { FavoritesRepository } from '../../domain/ports/FavoritesRepository';
  * - Does NOT contain business logic
  */
 export class LocalStorageFavoritesRepository implements FavoritesRepository {
-  private readonly STORAGE_KEY = 'pokemon-favorites';
+	private readonly STORAGE_KEY = 'pokemon-favorites'
 
-  async findAll(): Promise<FavoritePokemon[]> {
-    try {
-      const data = localStorage.getItem(this.STORAGE_KEY);
-      if (!data) return [];
+	async findAll(): Promise<FavoritePokemon[]> {
+		try {
+			const data = localStorage.getItem(this.STORAGE_KEY)
+			if (!data) return []
 
-      const parsed = JSON.parse(data);
-      return parsed.map((item: any) => FavoritePokemon.fromJSON(item));
-    } catch (error) {
-      console.error('Error loading favorites:', error);
-      return [];
-    }
-  }
+			const parsed = JSON.parse(data)
+			return parsed.map((item: any) => FavoritePokemon.fromJSON(item))
+		} catch (error) {
+			console.error('Error loading favorites:', error)
+			return []
+		}
+	}
 
-  async findById(id: FavoritePokemonId): Promise<FavoritePokemon | null> {
-    const all = await this.findAll();
-    return all.find(fav => fav.id.equals(id)) || null;
-  }
+	async findById(id: FavoritePokemonId): Promise<FavoritePokemon | null> {
+		const all = await this.findAll()
+		return all.find((fav) => fav.id.equals(id)) || null
+	}
 
-  async add(favorite: FavoritePokemon): Promise<void> {
-    const all = await this.findAll();
-    all.push(favorite);
-    this.save(all);
-  }
+	async add(favorite: FavoritePokemon): Promise<void> {
+		const all = await this.findAll()
+		all.push(favorite)
+		this.save(all)
+	}
 
-  async remove(id: FavoritePokemonId): Promise<void> {
-    const all = await this.findAll();
-    const filtered = all.filter(fav => !fav.id.equals(id));
-    this.save(filtered);
-  }
+	async remove(id: FavoritePokemonId): Promise<void> {
+		const all = await this.findAll()
+		const filtered = all.filter((fav) => !fav.id.equals(id))
+		this.save(filtered)
+	}
 
-  async isFavorite(id: FavoritePokemonId): Promise<boolean> {
-    const favorite = await this.findById(id);
-    return favorite !== null;
-  }
+	async isFavorite(id: FavoritePokemonId): Promise<boolean> {
+		const favorite = await this.findById(id)
+		return favorite !== null
+	}
 
-  async count(): Promise<number> {
-    const all = await this.findAll();
-    return all.length;
-  }
+	async count(): Promise<number> {
+		const all = await this.findAll()
+		return all.length
+	}
 
-  private save(favorites: FavoritePokemon[]): void {
-    try {
-      const serialized = favorites.map(fav => fav.toJSON());
-      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(serialized));
-    } catch (error) {
-      console.error('Error saving favorites:', error);
-      throw new Error('Failed to save favorites');
-    }
-  }
+	private save(favorites: FavoritePokemon[]): void {
+		try {
+			const serialized = favorites.map((fav) => fav.toJSON())
+			localStorage.setItem(this.STORAGE_KEY, JSON.stringify(serialized))
+		} catch (error) {
+			console.error('Error saving favorites:', error)
+			throw new Error('Failed to save favorites')
+		}
+	}
 }
 ```
 
 **✅ Why in Infrastructure:**
+
 - It's an implementation detail
 - Uses localStorage (specific technology)
 - Could be replaced with IndexedDB without affecting domain/application
@@ -933,19 +934,19 @@ export class LocalStorageFavoritesRepository implements FavoritesRepository {
 **Location:** `src/features/pokemon-favorites/infrastructure/react/hooks/useFavorites.ts`
 
 ```typescript
-import { useState, useEffect, useMemo, useCallback } from 'react';
-import { FavoritePokemon } from '../../../domain/entities/FavoritePokemon';
-import { FavoritesViewModel } from '../../../application/view-models/FavoritesViewModel';
-import { LocalStorageFavoritesRepository } from '../../storage/LocalStorageFavoritesRepository';
+import { useState, useEffect, useMemo, useCallback } from 'react'
+import { FavoritePokemon } from '../../../domain/entities/FavoritePokemon'
+import { FavoritesViewModel } from '../../../application/view-models/FavoritesViewModel'
+import { LocalStorageFavoritesRepository } from '../../storage/LocalStorageFavoritesRepository'
 
 interface UseFavoritesResult {
-  favorites: FavoritePokemon[];
-  isLoading: boolean;
-  isError: boolean;
-  addToFavorites: (id: string, name: string, imageUrl: string) => Promise<void>;
-  removeFromFavorites: (id: string) => Promise<void>;
-  isFavorite: (id: string) => boolean;
-  favoritesCount: number;
+	favorites: FavoritePokemon[]
+	isLoading: boolean
+	isError: boolean
+	addToFavorites: (id: string, name: string, imageUrl: string) => Promise<void>
+	removeFromFavorites: (id: string) => Promise<void>
+	isFavorite: (id: string) => boolean
+	favoritesCount: number
 }
 
 /**
@@ -958,81 +959,81 @@ interface UseFavoritesResult {
  * - Does NOT contain business logic
  */
 export function useFavorites(): UseFavoritesResult {
-  const [favorites, setFavorites] = useState<FavoritePokemon[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isError, setIsError] = useState(false);
+	const [favorites, setFavorites] = useState<FavoritePokemon[]>([])
+	const [isLoading, setIsLoading] = useState(false)
+	const [isError, setIsError] = useState(false)
 
-  // Setup infrastructure
-  const repository = useMemo(() => new LocalStorageFavoritesRepository(), []);
-  const viewModel = useMemo(() => new FavoritesViewModel(repository), [repository]);
+	// Setup infrastructure
+	const repository = useMemo(() => new LocalStorageFavoritesRepository(), [])
+	const viewModel = useMemo(() => new FavoritesViewModel(repository), [repository])
 
-  // Load favorites on mount
-  useEffect(() => {
-    const loadFavorites = async () => {
-      setIsLoading(true);
-      setIsError(false);
+	// Load favorites on mount
+	useEffect(() => {
+		const loadFavorites = async () => {
+			setIsLoading(true)
+			setIsError(false)
 
-      try {
-        const data = await viewModel.getFavorites();
-        setFavorites(data);
-      } catch (error) {
-        console.error('Error loading favorites:', error);
-        setIsError(true);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+			try {
+				const data = await viewModel.getFavorites()
+				setFavorites(data)
+			} catch (error) {
+				console.error('Error loading favorites:', error)
+				setIsError(true)
+			} finally {
+				setIsLoading(false)
+			}
+		}
 
-    loadFavorites();
-  }, [viewModel]);
+		loadFavorites()
+	}, [viewModel])
 
-  // Add to favorites
-  const addToFavorites = useCallback(
-    async (id: string, name: string, imageUrl: string) => {
-      try {
-        await viewModel.addToFavorites(id, name, imageUrl);
-        const updated = await viewModel.getFavorites();
-        setFavorites(updated);
-      } catch (error) {
-        console.error('Error adding favorite:', error);
-        throw error;
-      }
-    },
-    [viewModel]
-  );
+	// Add to favorites
+	const addToFavorites = useCallback(
+		async (id: string, name: string, imageUrl: string) => {
+			try {
+				await viewModel.addToFavorites(id, name, imageUrl)
+				const updated = await viewModel.getFavorites()
+				setFavorites(updated)
+			} catch (error) {
+				console.error('Error adding favorite:', error)
+				throw error
+			}
+		},
+		[viewModel]
+	)
 
-  // Remove from favorites
-  const removeFromFavorites = useCallback(
-    async (id: string) => {
-      try {
-        await viewModel.removeFromFavorites(id);
-        const updated = await viewModel.getFavorites();
-        setFavorites(updated);
-      } catch (error) {
-        console.error('Error removing favorite:', error);
-        throw error;
-      }
-    },
-    [viewModel]
-  );
+	// Remove from favorites
+	const removeFromFavorites = useCallback(
+		async (id: string) => {
+			try {
+				await viewModel.removeFromFavorites(id)
+				const updated = await viewModel.getFavorites()
+				setFavorites(updated)
+			} catch (error) {
+				console.error('Error removing favorite:', error)
+				throw error
+			}
+		},
+		[viewModel]
+	)
 
-  // Check if favorite (derived state)
-  const isFavorite = useCallback(
-    (id: string) => {
-      return favorites.some(fav => fav.id.value === id);
-    },
-    [favorites]
-  );
+	// Check if favorite (derived state)
+	const isFavorite = useCallback(
+		(id: string) => {
+			return favorites.some((fav) => fav.id.value === id)
+		},
+		[favorites]
+	)
 
-  return {
-    favorites,
-    isLoading,
-    isError,
-    addToFavorites,
-    removeFromFavorites,
-    isFavorite,
-    favoritesCount: favorites.length,
-  };
+	return {
+		favorites,
+		isLoading,
+		isError,
+		addToFavorites,
+		removeFromFavorites,
+		isFavorite,
+		favoritesCount: favorites.length
+	}
 }
 ```
 
@@ -1313,6 +1314,7 @@ export const FavoritesPage = () => {
 ## ✅ Development Checklist
 
 ### **Domain Layer:**
+
 - [ ] Create Value Objects with validation
 - [ ] Create Entities with behavior
 - [ ] Create Ports (repository interfaces)
@@ -1321,6 +1323,7 @@ export const FavoritesPage = () => {
 - [ ] Do NOT import React, HTTP, Redux
 
 ### **Application Layer:**
+
 - [ ] Create Use Cases with application logic
 - [ ] Create ViewModels that orchestrate use cases
 - [ ] Tests for Use Cases with mocks
@@ -1328,6 +1331,7 @@ export const FavoritesPage = () => {
 - [ ] Do NOT import React, HTTP, Redux
 
 ### **Infrastructure Layer:**
+
 - [ ] Create adapters (Repository implementations)
 - [ ] Create React hooks
 - [ ] Create Redux slices (if needed)
@@ -1335,6 +1339,7 @@ export const FavoritesPage = () => {
 - [ ] Tests for hooks (with @testing-library/react)
 
 ### **UI Layer:**
+
 - [ ] Create "humble" components
 - [ ] Integrate hooks
 - [ ] Tests for components (with @testing-library/react)
@@ -1347,6 +1352,7 @@ export const FavoritesPage = () => {
 ### **1. When to create a Value Object vs just use string?**
 
 **Use Value Object if:**
+
 - It has validation (email, ID, phone)
 - It has behavior (comparison, formatting)
 - It's a domain concept (not just data)
@@ -1358,6 +1364,7 @@ export const FavoritesPage = () => {
 ### **2. When to create an Entity vs an interface?**
 
 **Use Entity (class) if:**
+
 - It has behavior (`isRecentlyAdded()`, `getDisplayName()`)
 - It needs validation in constructor
 - It needs serialization methods
@@ -1369,12 +1376,14 @@ export const FavoritesPage = () => {
 ### **3. When to create a Use Case?**
 
 **Always** when you have a business operation:
+
 - Add favorite
 - Remove favorite
 - Login
 - Submit form
 
 **Benefits:**
+
 - Testable without UI
 - Reusable
 - Clear responsibility
@@ -1384,12 +1393,14 @@ export const FavoritesPage = () => {
 ### **4. When to use Redux vs local hook?**
 
 **Use Redux if:**
+
 - State is shared between multiple features
 - You need persistence
 - State changes frequently
 - Many components consume it
 
 **Use local hook if:**
+
 - State is local to a feature
 - It's not shared
 - Changes are infrequent
@@ -1405,26 +1416,26 @@ export const FavoritesPage = () => {
 ```typescript
 // Adapter 1: localStorage
 class LocalStorageFavoritesRepository implements FavoritesRepository {
-  // Implementation with localStorage
+	// Implementation with localStorage
 }
 
 // Adapter 2: REST API
 class ApiFavoritesRepository implements FavoritesRepository {
-  // Implementation with fetch
+	// Implementation with fetch
 }
 
 // Adapter 3: IndexedDB
 class IndexedDBFavoritesRepository implements FavoritesRepository {
-  // Implementation with IndexedDB
+	// Implementation with IndexedDB
 }
 
 // In the hook, you decide which to use
 const repository = useMemo(() => {
-  if (useOfflineMode) {
-    return new LocalStorageFavoritesRepository();
-  }
-  return new ApiFavoritesRepository();
-}, [useOfflineMode]);
+	if (useOfflineMode) {
+		return new LocalStorageFavoritesRepository()
+	}
+	return new ApiFavoritesRepository()
+}, [useOfflineMode])
 ```
 
 ---
@@ -1432,12 +1443,14 @@ const repository = useMemo(() => {
 ## 🚀 Summary
 
 **Development flow:**
+
 1. **Domain:** Define entities, value objects, ports
 2. **Application:** Create use cases, ViewModels
 3. **Infrastructure:** Implement adapters
 4. **UI:** Create "humble" components
 
 **Key principles:**
+
 - ✅ Dependencies point inward
 - ✅ Domain does NOT know about frameworks
 - ✅ Use Cases orchestrate, do NOT contain business logic
@@ -1445,6 +1458,7 @@ const repository = useMemo(() => {
 - ✅ UI only renders
 
 **Advantages:**
+
 - ✅ Testable at each layer
 - ✅ Easy to change implementation
 - ✅ Business logic is protected

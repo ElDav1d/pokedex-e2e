@@ -1,17 +1,17 @@
 export interface EvolutionChainResponse {
-  chain: EvolutionChainLink;
+	chain: EvolutionChainLink
 }
 
 export interface EvolutionChainLink {
-  species: {
-    name: string;
-    url: string;
-  };
-  evolves_to: EvolutionChainLink[];
+	species: {
+		name: string
+		url: string
+	}
+	evolves_to: EvolutionChainLink[]
 }
 
 export interface SpeciesResponse {
-  evolution_chain: {
-    url: string;
-  };
+	evolution_chain: {
+		url: string
+	}
 }

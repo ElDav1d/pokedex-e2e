@@ -1,1 +1,1 @@
-export { FetchHttpClient } from "./FetchHttpClient";
+export { FetchHttpClient } from './FetchHttpClient'

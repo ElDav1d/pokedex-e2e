@@ -18,21 +18,22 @@
 ```typescript
 // ✅ Question: "What IS a Pokemon?"
 class PokemonListItem {
-  getSizeCategory(): "small" | "medium" | "large" {
-    // Business rule: size classification
-    if (this.height < 10) return "small";
-    if (this.height <= 20) return "medium";
-    return "large";
-  }
+	getSizeCategory(): 'small' | 'medium' | 'large' {
+		// Business rule: size classification
+		if (this.height < 10) return 'small'
+		if (this.height <= 20) return 'medium'
+		return 'large'
+	}
 
-  isBossTier(): boolean {
-    // Business rule: what is "boss-tier"
-    return this.height > 30;
-  }
+	isBossTier(): boolean {
+		// Business rule: what is "boss-tier"
+		return this.height > 30
+	}
 }
 ```
 
 **Key question:** Is this logic **inherent to the concept of Pokemon** regardless of how/where it's displayed?
+
 - ✅ Yes → Goes in the Entity
 - ❌ No → Goes in the ViewModel
 
@@ -45,33 +46,34 @@ class PokemonListItem {
 ```typescript
 // ✅ Question: "How do I present these Pokemon in THIS view?"
 class PokemonListViewModel {
-  // Coordinates Use Cases
-  async loadPokemonList(type: string): Promise<PokemonListItem[]> {
-    const useCase = new GetPokemonListUseCase(this.repository);
-    return await useCase.execute(new PokemonType(type));
-  }
+	// Coordinates Use Cases
+	async loadPokemonList(type: string): Promise<PokemonListItem[]> {
+		const useCase = new GetPokemonListUseCase(this.repository)
+		return await useCase.execute(new PokemonType(type))
+	}
 
-  // Orchestrates sorting
-  sortPokemonListByHeight(list: PokemonListItem[]): PokemonListItem[] {
-    return SortPokemonsByHeightUseCase.execute(list);
-  }
+	// Orchestrates sorting
+	sortPokemonListByHeight(list: PokemonListItem[]): PokemonListItem[] {
+		return SortPokemonsByHeightUseCase.execute(list)
+	}
 
-  // ✅ THIS IS VIEWMODEL RESPONSIBILITY
-  // Prepares data specific to the list view
-  getPokemonListDisplayData(list: PokemonListItem[]): PokemonDisplayData[] {
-    return list.map(pokemon => ({
-      id: pokemon.id,
-      displayName: pokemon.getDisplayName(), // ← Uses entity method
-      heightLabel: `${pokemon.getHeightInMeters()}m`, // ← Uses entity method
-      sizeCategory: pokemon.getSizeCategory(), // ← Uses entity method
-      showBossBadge: pokemon.isBossTier(), // ← Uses entity method
-      imageUrl: pokemon.imageUrl,
-    }));
-  }
+	// ✅ THIS IS VIEWMODEL RESPONSIBILITY
+	// Prepares data specific to the list view
+	getPokemonListDisplayData(list: PokemonListItem[]): PokemonDisplayData[] {
+		return list.map((pokemon) => ({
+			id: pokemon.id,
+			displayName: pokemon.getDisplayName(), // ← Uses entity method
+			heightLabel: `${pokemon.getHeightInMeters()}m`, // ← Uses entity method
+			sizeCategory: pokemon.getSizeCategory(), // ← Uses entity method
+			showBossBadge: pokemon.isBossTier(), // ← Uses entity method
+			imageUrl: pokemon.imageUrl
+		}))
+	}
 }
 ```
 
 **Key question:** Is this logic about **how to present** data in a specific view?
+
 - ✅ Yes → Goes in the ViewModel
 - ❌ No → Probably goes in the Entity or Use Case
 
@@ -79,16 +81,16 @@ class PokemonListViewModel {
 
 ## 📊 Side-by-Side Comparison
 
-| Aspect | Entity | ViewModel |
-|--------|--------|-----------|
-| **Layer** | Domain | Application |
-| **Question** | "What IS?" | "How is it SHOWN?" |
-| **Example** | `getSizeCategory()` | `getPokemonListDisplayData()` |
-| **Purpose** | Universal business rules | Prepare data for specific view |
-| **Reusable in** | Entire application | Only in similar views |
-| **Independent of** | Framework, UI | Framework (but knows domain) |
-| **Testable without** | UI, HTTP, React | UI, HTTP (but needs domain) |
-| **Changes when** | Business rules change | UI requirements change |
+| Aspect               | Entity                   | ViewModel                      |
+| -------------------- | ------------------------ | ------------------------------ |
+| **Layer**            | Domain                   | Application                    |
+| **Question**         | "What IS?"               | "How is it SHOWN?"             |
+| **Example**          | `getSizeCategory()`      | `getPokemonListDisplayData()`  |
+| **Purpose**          | Universal business rules | Prepare data for specific view |
+| **Reusable in**      | Entire application       | Only in similar views          |
+| **Independent of**   | Framework, UI            | Framework (but knows domain)   |
+| **Testable without** | UI, HTTP, React          | UI, HTTP (but needs domain)    |
+| **Changes when**     | Business rules change    | UI requirements change         |
 
 ---
 
@@ -103,34 +105,34 @@ class PokemonListViewModel {
 ```typescript
 // domain/entities/PokemonListItem.ts
 export class PokemonListItem {
-  constructor(
-    public readonly id: string,
-    public readonly name: string,
-    public height: number,
-    public imageUrl: string
-  ) {}
+	constructor(
+		public readonly id: string,
+		public readonly name: string,
+		public height: number,
+		public imageUrl: string
+	) {}
 
-  // ✅ Business rule: What size is it?
-  getSizeCategory(): "small" | "medium" | "large" {
-    if (this.height < 10) return "small";
-    if (this.height <= 20) return "medium";
-    return "large";
-  }
+	// ✅ Business rule: What size is it?
+	getSizeCategory(): 'small' | 'medium' | 'large' {
+		if (this.height < 10) return 'small'
+		if (this.height <= 20) return 'medium'
+		return 'large'
+	}
 
-  // ✅ Business rule: Is it boss-tier?
-  isBossTier(): boolean {
-    return this.height > 30;
-  }
+	// ✅ Business rule: Is it boss-tier?
+	isBossTier(): boolean {
+		return this.height > 30
+	}
 
-  // ✅ Business rule: Unit conversion
-  getHeightInMeters(): number {
-    return this.height / 10;
-  }
+	// ✅ Business rule: Unit conversion
+	getHeightInMeters(): number {
+		return this.height / 10
+	}
 
-  // ✅ Business rule: Capitalized name
-  getDisplayName(): string {
-    return this.name.charAt(0).toUpperCase() + this.name.slice(1);
-  }
+	// ✅ Business rule: Capitalized name
+	getDisplayName(): string {
+		return this.name.charAt(0).toUpperCase() + this.name.slice(1)
+	}
 }
 ```
 
@@ -138,35 +140,35 @@ export class PokemonListItem {
 
 ```typescript
 // domain/entities/__tests__/PokemonListItem.test.ts
-describe("PokemonListItem", () => {
-  it("should classify small pokemon correctly", () => {
-    const pikachu = new PokemonListItem("1", "pikachu", 4, "img.png");
+describe('PokemonListItem', () => {
+	it('should classify small pokemon correctly', () => {
+		const pikachu = new PokemonListItem('1', 'pikachu', 4, 'img.png')
 
-    expect(pikachu.getSizeCategory()).toBe("small");
-    expect(pikachu.isConsideredLarge()).toBe(false);
-    expect(pikachu.isBossTier()).toBe(false);
-  });
+		expect(pikachu.getSizeCategory()).toBe('small')
+		expect(pikachu.isConsideredLarge()).toBe(false)
+		expect(pikachu.isBossTier()).toBe(false)
+	})
 
-  it("should classify large pokemon correctly", () => {
-    const onix = new PokemonListItem("3", "onix", 88, "img.png");
+	it('should classify large pokemon correctly', () => {
+		const onix = new PokemonListItem('3', 'onix', 88, 'img.png')
 
-    expect(onix.getSizeCategory()).toBe("large");
-    expect(onix.isConsideredLarge()).toBe(true);
-    expect(onix.isBossTier()).toBe(true);
-  });
+		expect(onix.getSizeCategory()).toBe('large')
+		expect(onix.isConsideredLarge()).toBe(true)
+		expect(onix.isBossTier()).toBe(true)
+	})
 
-  it("should convert height to meters", () => {
-    const charizard = new PokemonListItem("2", "charizard", 17, "img.png");
+	it('should convert height to meters', () => {
+		const charizard = new PokemonListItem('2', 'charizard', 17, 'img.png')
 
-    expect(charizard.getHeightInMeters()).toBe(1.7);
-  });
+		expect(charizard.getHeightInMeters()).toBe(1.7)
+	})
 
-  it("should capitalize display name", () => {
-    const bulbasaur = new PokemonListItem("4", "bulbasaur", 7, "img.png");
+	it('should capitalize display name', () => {
+		const bulbasaur = new PokemonListItem('4', 'bulbasaur', 7, 'img.png')
 
-    expect(bulbasaur.getDisplayName()).toBe("Bulbasaur");
-  });
-});
+		expect(bulbasaur.getDisplayName()).toBe('Bulbasaur')
+	})
+})
 ```
 
 ---
@@ -178,58 +180,58 @@ describe("PokemonListItem", () => {
 
 // DTO for specific view
 export interface PokemonListItemDisplay {
-  id: string;
-  displayName: string;
-  heightLabel: string;
-  sizeCategory: "small" | "medium" | "large";
-  sizeBadgeColor: string; // ← Presentation decision
-  showBossCrown: boolean;
-  imageUrl: string;
+	id: string
+	displayName: string
+	heightLabel: string
+	sizeCategory: 'small' | 'medium' | 'large'
+	sizeBadgeColor: string // ← Presentation decision
+	showBossCrown: boolean
+	imageUrl: string
 }
 
 export class PokemonListViewModel {
-  constructor(private readonly repository: PokemonRepository) {}
+	constructor(private readonly repository: PokemonRepository) {}
 
-  async loadPokemonList(type: string): Promise<PokemonListItem[]> {
-    if (type === "") {
-      return [];
-    }
+	async loadPokemonList(type: string): Promise<PokemonListItem[]> {
+		if (type === '') {
+			return []
+		}
 
-    const pokemonType = new PokemonType(type);
-    const useCase = new GetPokemonListUseCase(this.repository);
-    return await useCase.execute(pokemonType);
-  }
+		const pokemonType = new PokemonType(type)
+		const useCase = new GetPokemonListUseCase(this.repository)
+		return await useCase.execute(pokemonType)
+	}
 
-  sortPokemonListByHeight(list: PokemonListItem[]): PokemonListItem[] {
-    return SortPokemonsByHeightUseCase.execute(list);
-  }
+	sortPokemonListByHeight(list: PokemonListItem[]): PokemonListItem[] {
+		return SortPokemonsByHeightUseCase.execute(list)
+	}
 
-  // ✅ VIEWMODEL RESPONSIBILITY
-  // Transforms domain entities into data ready for the view
-  prepareForDisplay(list: PokemonListItem[]): PokemonListItemDisplay[] {
-    return list.map(pokemon => ({
-      id: pokemon.id,
-      displayName: pokemon.getDisplayName(), // ← Uses entity
-      heightLabel: `${pokemon.getHeightInMeters()}m`, // ← Uses entity
-      sizeCategory: pokemon.getSizeCategory(), // ← Uses entity
+	// ✅ VIEWMODEL RESPONSIBILITY
+	// Transforms domain entities into data ready for the view
+	prepareForDisplay(list: PokemonListItem[]): PokemonListItemDisplay[] {
+		return list.map((pokemon) => ({
+			id: pokemon.id,
+			displayName: pokemon.getDisplayName(), // ← Uses entity
+			heightLabel: `${pokemon.getHeightInMeters()}m`, // ← Uses entity
+			sizeCategory: pokemon.getSizeCategory(), // ← Uses entity
 
-      // ✅ PRESENTATION decision (not a business rule)
-      sizeBadgeColor: this.getBadgeColorForSize(pokemon.getSizeCategory()),
+			// ✅ PRESENTATION decision (not a business rule)
+			sizeBadgeColor: this.getBadgeColorForSize(pokemon.getSizeCategory()),
 
-      showBossCrown: pokemon.isBossTier(), // ← Uses entity
-      imageUrl: pokemon.imageUrl,
-    }));
-  }
+			showBossCrown: pokemon.isBossTier(), // ← Uses entity
+			imageUrl: pokemon.imageUrl
+		}))
+	}
 
-  // ✅ Presentation logic specific to this view
-  private getBadgeColorForSize(size: "small" | "medium" | "large"): string {
-    const colorMap = {
-      small: "#10B981",  // green-500 (Tailwind)
-      medium: "#F59E0B", // amber-500
-      large: "#EF4444",  // red-500
-    };
-    return colorMap[size];
-  }
+	// ✅ Presentation logic specific to this view
+	private getBadgeColorForSize(size: 'small' | 'medium' | 'large'): string {
+		const colorMap = {
+			small: '#10B981', // green-500 (Tailwind)
+			medium: '#F59E0B', // amber-500
+			large: '#EF4444' // red-500
+		}
+		return colorMap[size]
+	}
 }
 ```
 
@@ -237,59 +239,59 @@ export class PokemonListViewModel {
 
 ```typescript
 // application/view-models/__tests__/PokemonListViewModel.test.ts
-describe("PokemonListViewModel", () => {
-  it("should prepare pokemon list for display", () => {
-    const mockRepository = createMockRepository();
-    const viewModel = new PokemonListViewModel(mockRepository);
+describe('PokemonListViewModel', () => {
+	it('should prepare pokemon list for display', () => {
+		const mockRepository = createMockRepository()
+		const viewModel = new PokemonListViewModel(mockRepository)
 
-    const pokemonList = [
-      new PokemonListItem("1", "pikachu", 4, "img1.png"),
-      new PokemonListItem("2", "charizard", 17, "img2.png"),
-      new PokemonListItem("3", "onix", 88, "img3.png"),
-    ];
+		const pokemonList = [
+			new PokemonListItem('1', 'pikachu', 4, 'img1.png'),
+			new PokemonListItem('2', 'charizard', 17, 'img2.png'),
+			new PokemonListItem('3', 'onix', 88, 'img3.png')
+		]
 
-    const displayData = viewModel.prepareForDisplay(pokemonList);
+		const displayData = viewModel.prepareForDisplay(pokemonList)
 
-    expect(displayData).toEqual([
-      {
-        id: "1",
-        displayName: "Pikachu",
-        heightLabel: "0.4m",
-        sizeCategory: "small",
-        sizeBadgeColor: "#10B981",
-        showBossCrown: false,
-        imageUrl: "img1.png",
-      },
-      {
-        id: "2",
-        displayName: "Charizard",
-        heightLabel: "1.7m",
-        sizeCategory: "medium",
-        sizeBadgeColor: "#F59E0B",
-        showBossCrown: false,
-        imageUrl: "img2.png",
-      },
-      {
-        id: "3",
-        displayName: "Onix",
-        heightLabel: "8.8m",
-        sizeCategory: "large",
-        sizeBadgeColor: "#EF4444",
-        showBossCrown: true,
-        imageUrl: "img3.png",
-      },
-    ]);
-  });
+		expect(displayData).toEqual([
+			{
+				id: '1',
+				displayName: 'Pikachu',
+				heightLabel: '0.4m',
+				sizeCategory: 'small',
+				sizeBadgeColor: '#10B981',
+				showBossCrown: false,
+				imageUrl: 'img1.png'
+			},
+			{
+				id: '2',
+				displayName: 'Charizard',
+				heightLabel: '1.7m',
+				sizeCategory: 'medium',
+				sizeBadgeColor: '#F59E0B',
+				showBossCrown: false,
+				imageUrl: 'img2.png'
+			},
+			{
+				id: '3',
+				displayName: 'Onix',
+				heightLabel: '8.8m',
+				sizeCategory: 'large',
+				sizeBadgeColor: '#EF4444',
+				showBossCrown: true,
+				imageUrl: 'img3.png'
+			}
+		])
+	})
 
-  it("should return correct badge color for each size", () => {
-    const viewModel = new PokemonListViewModel(mockRepository);
+	it('should return correct badge color for each size', () => {
+		const viewModel = new PokemonListViewModel(mockRepository)
 
-    // Access private method for testing (or make public if needed)
-    expect(viewModel['getBadgeColorForSize']("small")).toBe("#10B981");
-    expect(viewModel['getBadgeColorForSize']("medium")).toBe("#F59E0B");
-    expect(viewModel['getBadgeColorForSize']("large")).toBe("#EF4444");
-  });
-});
+		// Access private method for testing (or make public if needed)
+		expect(viewModel['getBadgeColorForSize']('small')).toBe('#10B981')
+		expect(viewModel['getBadgeColorForSize']('medium')).toBe('#F59E0B')
+		expect(viewModel['getBadgeColorForSize']('large')).toBe('#EF4444')
+	})
+})
 ```
 
 ---
@@ -299,65 +301,56 @@ describe("PokemonListViewModel", () => {
 ```typescript
 // infrastructure/react/hooks/usePokemonList.ts
 interface UsePokemonListResult {
-  displayData: PokemonListItemDisplay[];
-  isLoading: boolean;
-  isError: boolean;
+	displayData: PokemonListItemDisplay[]
+	isLoading: boolean
+	isError: boolean
 }
 
 function usePokemonList(selectedType: string): UsePokemonListResult {
-  const [displayData, setDisplayData] = useState<PokemonListItemDisplay[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isError, setIsError] = useState(false);
+	const [displayData, setDisplayData] = useState<PokemonListItemDisplay[]>([])
+	const [isLoading, setIsLoading] = useState(false)
+	const [isError, setIsError] = useState(false)
 
-  // Setup infrastructure
-  const httpClient = useMemo(
-    () => new FetchHttpClient("https://pokeapi.co/api/v2/"),
-    []
-  );
+	// Setup infrastructure
+	const httpClient = useMemo(() => new FetchHttpClient('https://pokeapi.co/api/v2/'), [])
 
-  const repository = useMemo(
-    () => new HttpPokemonRepository(httpClient),
-    [httpClient]
-  );
+	const repository = useMemo(() => new HttpPokemonRepository(httpClient), [httpClient])
 
-  const viewModel = useMemo(
-    () => new PokemonListViewModel(repository),
-    [repository]
-  );
+	const viewModel = useMemo(() => new PokemonListViewModel(repository), [repository])
 
-  useEffect(() => {
-    if (!selectedType) {
-      setDisplayData([]);
-      setIsLoading(false);
-      setIsError(false);
-      return;
-    }
+	useEffect(() => {
+		if (!selectedType) {
+			setDisplayData([])
+			setIsLoading(false)
+			setIsError(false)
+			return
+		}
 
-    const fetchData = async () => {
-      setIsLoading(true);
-      setIsError(false);
+		const fetchData = async () => {
+			setIsLoading(true)
+			setIsError(false)
 
-      try {
-        // 1. Load entities from domain
-        const pokemonList = await viewModel.loadPokemonList(selectedType);
+			try {
+				// 1. Load entities from domain
+				const pokemonList = await viewModel.loadPokemonList(selectedType)
 
-        // 2. Transform for view
-        const prepared = viewModel.prepareForDisplay(pokemonList);
+				// 2. Transform for view
+				const prepared = viewModel.prepareForDisplay(pokemonList)
 
-        setDisplayData(prepared);
-      } catch (error) {
-        console.error("Error fetching pokemon list:", error);
-        setDisplayData([]);
-        setIsError(true);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+				setDisplayData(prepared)
+			} catch (error) {
+				console.error('Error fetching pokemon list:', error)
+				setDisplayData([])
+				setIsError(true)
+			} finally {
+				setIsLoading(false)
+			}
+		}
 
-    fetchData();
-  }, [selectedType, viewModel]);
+		fetchData()
+	}, [selectedType, viewModel])
 
-  return { displayData, isLoading, isError };
+	return { displayData, isLoading, isError }
 }
 ```
 
@@ -431,22 +424,22 @@ const PokemonList = () => {
 
 ```typescript
 // ✅ Universal domain rules
-pokemon.getSizeCategory()           // "What size is it?"
-pokemon.isBossTier()                // "Is it boss-tier?"
-pokemon.getHeightInMeters()         // "How tall in meters?"
-pokemon.getDisplayName()            // "How is its name capitalized?"
-pokemon.isConsideredLarge()         // "Is it considered large?"
-pokemon.isTallerThan(otherPokemon)  // "Is it taller than another?"
+pokemon.getSizeCategory() // "What size is it?"
+pokemon.isBossTier() // "Is it boss-tier?"
+pokemon.getHeightInMeters() // "How tall in meters?"
+pokemon.getDisplayName() // "How is its name capitalized?"
+pokemon.isConsideredLarge() // "Is it considered large?"
+pokemon.isTallerThan(otherPokemon) // "Is it taller than another?"
 ```
 
 **INCORRECT examples (don't go in Entity):**
 
 ```typescript
 // ❌ UI/presentation decisions
-pokemon.getBadgeColor()             // Color is UI decision
-pokemon.getFormattedHeight()        // Format depends on the view
-pokemon.shouldShowWarning()         // "Warning" is UI concept
-pokemon.getCssClass()               // CSS is implementation detail
+pokemon.getBadgeColor() // Color is UI decision
+pokemon.getFormattedHeight() // Format depends on the view
+pokemon.shouldShowWarning() // "Warning" is UI concept
+pokemon.getCssClass() // CSS is implementation detail
 ```
 
 ---
@@ -476,9 +469,9 @@ viewModel.getPaginatedResults(page, pageSize)  // Pagination logic
 
 ```typescript
 // ❌ Universal business rules
-viewModel.calculatePokemonSize(height)  // Goes in Entity
-viewModel.isPokemonBoss(height)         // Goes in Entity
-viewModel.convertToMeters(height)       // Goes in Entity
+viewModel.calculatePokemonSize(height) // Goes in Entity
+viewModel.isPokemonBoss(height) // Goes in Entity
+viewModel.convertToMeters(height) // Goes in Entity
 ```
 
 ---
@@ -612,28 +605,29 @@ viewModel.convertToMeters(height)       // Goes in Entity
 
 ```typescript
 // ✅ Fast tests, no dependencies
-describe("PokemonListItem", () => {
-  it("should classify pokemon by size", () => {
-    const pikachu = new PokemonListItem("1", "pikachu", 4, "img.png");
-    const charizard = new PokemonListItem("2", "charizard", 17, "img.png");
-    const onix = new PokemonListItem("3", "onix", 88, "img.png");
+describe('PokemonListItem', () => {
+	it('should classify pokemon by size', () => {
+		const pikachu = new PokemonListItem('1', 'pikachu', 4, 'img.png')
+		const charizard = new PokemonListItem('2', 'charizard', 17, 'img.png')
+		const onix = new PokemonListItem('3', 'onix', 88, 'img.png')
 
-    expect(pikachu.getSizeCategory()).toBe("small");
-    expect(charizard.getSizeCategory()).toBe("medium");
-    expect(onix.getSizeCategory()).toBe("large");
-  });
+		expect(pikachu.getSizeCategory()).toBe('small')
+		expect(charizard.getSizeCategory()).toBe('medium')
+		expect(onix.getSizeCategory()).toBe('large')
+	})
 
-  it("should identify boss-tier pokemon", () => {
-    const gyarados = new PokemonListItem("4", "gyarados", 65, "img.png");
-    const pidgey = new PokemonListItem("5", "pidgey", 3, "img.png");
+	it('should identify boss-tier pokemon', () => {
+		const gyarados = new PokemonListItem('4', 'gyarados', 65, 'img.png')
+		const pidgey = new PokemonListItem('5', 'pidgey', 3, 'img.png')
 
-    expect(gyarados.isBossTier()).toBe(true);
-    expect(pidgey.isBossTier()).toBe(false);
-  });
-});
+		expect(gyarados.isBossTier()).toBe(true)
+		expect(pidgey.isBossTier()).toBe(false)
+	})
+})
 ```
 
 **Characteristics:**
+
 - ⚡ Super fast (no I/O)
 - 🎯 Test pure business rules
 - 🔒 Don't depend on React, HTTP, UI
@@ -644,42 +638,43 @@ describe("PokemonListItem", () => {
 
 ```typescript
 // ✅ Tests with mocked repository
-describe("PokemonListViewModel", () => {
-  it("should prepare pokemon for display with correct formatting", () => {
-    const mockRepo = createMockRepository();
-    const viewModel = new PokemonListViewModel(mockRepo);
+describe('PokemonListViewModel', () => {
+	it('should prepare pokemon for display with correct formatting', () => {
+		const mockRepo = createMockRepository()
+		const viewModel = new PokemonListViewModel(mockRepo)
 
-    const pokemon = new PokemonListItem("1", "charizard", 17, "img.png");
-    const display = viewModel.prepareForDisplay([pokemon]);
+		const pokemon = new PokemonListItem('1', 'charizard', 17, 'img.png')
+		const display = viewModel.prepareForDisplay([pokemon])
 
-    expect(display[0]).toEqual({
-      id: "1",
-      displayName: "Charizard",  // ← Capitalized by entity
-      heightLabel: "1.7m",        // ← Formatted by ViewModel
-      sizeCategory: "medium",     // ← Calculated by entity
-      sizeBadgeColor: "#F59E0B",  // ← Decided by ViewModel
-      showBossCrown: false,       // ← Calculated by entity
-      imageUrl: "img.png",
-    });
-  });
+		expect(display[0]).toEqual({
+			id: '1',
+			displayName: 'Charizard', // ← Capitalized by entity
+			heightLabel: '1.7m', // ← Formatted by ViewModel
+			sizeCategory: 'medium', // ← Calculated by entity
+			sizeBadgeColor: '#F59E0B', // ← Decided by ViewModel
+			showBossCrown: false, // ← Calculated by entity
+			imageUrl: 'img.png'
+		})
+	})
 
-  it("should assign correct badge colors based on size", () => {
-    const viewModel = new PokemonListViewModel(mockRepo);
+	it('should assign correct badge colors based on size', () => {
+		const viewModel = new PokemonListViewModel(mockRepo)
 
-    const small = new PokemonListItem("1", "pikachu", 4, "img.png");
-    const medium = new PokemonListItem("2", "charizard", 17, "img.png");
-    const large = new PokemonListItem("3", "onix", 88, "img.png");
+		const small = new PokemonListItem('1', 'pikachu', 4, 'img.png')
+		const medium = new PokemonListItem('2', 'charizard', 17, 'img.png')
+		const large = new PokemonListItem('3', 'onix', 88, 'img.png')
 
-    const displays = viewModel.prepareForDisplay([small, medium, large]);
+		const displays = viewModel.prepareForDisplay([small, medium, large])
 
-    expect(displays[0].sizeBadgeColor).toBe("#10B981"); // green
-    expect(displays[1].sizeBadgeColor).toBe("#F59E0B"); // amber
-    expect(displays[2].sizeBadgeColor).toBe("#EF4444"); // red
-  });
-});
+		expect(displays[0].sizeBadgeColor).toBe('#10B981') // green
+		expect(displays[1].sizeBadgeColor).toBe('#F59E0B') // amber
+		expect(displays[2].sizeBadgeColor).toBe('#EF4444') // red
+	})
+})
 ```
 
 **Characteristics:**
+
 - 🔌 Mocked repository (no real HTTP)
 - 🎨 Test data transformation for UI
 - 📦 Test orchestration of use cases
@@ -690,29 +685,28 @@ describe("PokemonListViewModel", () => {
 
 ```typescript
 // ✅ Tests with renderHook from @testing-library/react
-describe("usePokemonList", () => {
-  it("should return display data ready for rendering", async () => {
-    const mockRepo = createMockRepository();
+describe('usePokemonList', () => {
+	it('should return display data ready for rendering', async () => {
+		const mockRepo = createMockRepository()
 
-    const { result } = renderHook(() =>
-      usePokemonList("fire", mockRepo)
-    );
+		const { result } = renderHook(() => usePokemonList('fire', mockRepo))
 
-    await waitFor(() => {
-      expect(result.current.displayData).toHaveLength(3);
-    });
+		await waitFor(() => {
+			expect(result.current.displayData).toHaveLength(3)
+		})
 
-    expect(result.current.displayData[0]).toMatchObject({
-      displayName: "Charmander",
-      heightLabel: "0.6m",
-      sizeCategory: "small",
-      sizeBadgeColor: "#10B981",
-    });
-  });
-});
+		expect(result.current.displayData[0]).toMatchObject({
+			displayName: 'Charmander',
+			heightLabel: '0.6m',
+			sizeCategory: 'small',
+			sizeBadgeColor: '#10B981'
+		})
+	})
+})
 ```
 
 **Characteristics:**
+
 - ⚛️ Test integration with React
 - 🔄 Test states (loading, error, success)
 - 🎭 Mock repository, no real API
@@ -744,6 +738,7 @@ describe("PokemonList", () => {
 ```
 
 **Characteristics:**
+
 - 🎬 Test complete flow
 - 🖥️ Verify correct rendering
 - 🎭 Mock API, no real calls
@@ -792,6 +787,7 @@ describe("PokemonList", () => {
 ## 🎯 Benefits of This Separation
 
 ### **1. Testability**
+
 ```typescript
 // ✅ Each layer tested independently
 domain:         tests without UI, without HTTP, without React
@@ -801,15 +797,17 @@ ui:             end-to-end tests with mocked API
 ```
 
 ### **2. Reusability**
+
 ```typescript
 // ✅ Entity reusable throughout the app
-pokemon.getSizeCategory()  // In PokemonList
-pokemon.getSizeCategory()  // In PokemonDetail
-pokemon.getSizeCategory()  // In PokemonCard
-pokemon.getSizeCategory()  // In PokemonComparison
+pokemon.getSizeCategory() // In PokemonList
+pokemon.getSizeCategory() // In PokemonDetail
+pokemon.getSizeCategory() // In PokemonCard
+pokemon.getSizeCategory() // In PokemonComparison
 ```
 
 ### **3. Maintainability**
+
 ```typescript
 // ✅ Changes are localized
 Business rule changes      → Only modify Entity
@@ -818,6 +816,7 @@ Framework change (Vue)     → Only modify UI
 ```
 
 ### **4. Clarity**
+
 ```typescript
 // ✅ Each class has single responsibility
 PokemonListItem    → "What IS a Pokemon?"

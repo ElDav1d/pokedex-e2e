@@ -12,16 +12,16 @@ The Pokemon list displays all pokemon of a selected type. When a type has many p
 
 `filterByName` lives as `useState("")` inside `useListControls`, not in the Redux `listControlsSlice`.
 
-**Why:** `sortByHeight` is a *user preference* — the user explicitly chose a display mode and expects it to survive a page reload. It is persisted to `localStorage` via `createPersistenceMiddleware`. A name filter is *transient intent* — it belongs to a specific browsing moment. Restoring "char" on every reload would be surprising and unhelpful.
+**Why:** `sortByHeight` is a _user preference_ — the user explicitly chose a display mode and expects it to survive a page reload. It is persisted to `localStorage` via `createPersistenceMiddleware`. A name filter is _transient intent_ — it belongs to a specific browsing moment. Restoring "char" on every reload would be surprising and unhelpful.
 
 **Consequence:** `filterByName` resets to `""` naturally on every component unmount/remount (i.e., page reload or navigation away and back). No cleanup needed. No Redux action, no slice modification.
 
 **Contrast:**
 
-| State | Location | Persisted | Reason |
-|-------|----------|-----------|--------|
-| `sortByHeight` | Redux (`listControlsSlice`) | Yes (localStorage) | User preference |
-| `filterByName` | Local `useState` (`useListControls`) | No | Transient — resets on reload |
+| State          | Location                             | Persisted          | Reason                       |
+| -------------- | ------------------------------------ | ------------------ | ---------------------------- |
+| `sortByHeight` | Redux (`listControlsSlice`)          | Yes (localStorage) | User preference              |
+| `filterByName` | Local `useState` (`useListControls`) | No                 | Transient — resets on reload |
 
 ---
 
@@ -53,20 +53,19 @@ The hook already had a dependency injection overload for testing (`usePokemonLis
 
 Four supported calling conventions sharing a single implementation:
 
-| Convention | Arguments | Used in |
-|-----------|-----------|---------|
-| `usePokemonList(type)` | 1 | Production, no filter |
-| `usePokemonList(type, filterByName)` | 2 (string) | Production, with filter |
-| `usePokemonList(type, repository)` | 2 (object) | Tests, no filter |
-| `usePokemonList(type, repository, filterByName)` | 3 | Tests, with filter |
+| Convention                                       | Arguments  | Used in                 |
+| ------------------------------------------------ | ---------- | ----------------------- |
+| `usePokemonList(type)`                           | 1          | Production, no filter   |
+| `usePokemonList(type, filterByName)`             | 2 (string) | Production, with filter |
+| `usePokemonList(type, repository)`               | 2 (object) | Tests, no filter        |
+| `usePokemonList(type, repository, filterByName)` | 3          | Tests, with filter      |
 
 Detection logic:
-```typescript
-const isRepositoryInjected =
-  secondParam !== undefined && typeof secondParam !== "string";
 
-const filterByName =
-  typeof secondParam === "string" ? secondParam : (thirdParam ?? "");
+```typescript
+const isRepositoryInjected = secondParam !== undefined && typeof secondParam !== 'string'
+
+const filterByName = typeof secondParam === 'string' ? secondParam : (thirdParam ?? '')
 ```
 
 **Critical detail:** The `repositoryInstance` `useMemo` must depend on `injectedRepository` (the extracted object-or-undefined), NOT on `secondParam` directly. If it depended on `secondParam`, every keystroke (changing `filterByName` = `secondParam`) would recreate the repository and the ViewModel, which would fire `useEffect` and trigger a new API fetch.
@@ -102,16 +101,15 @@ Without debounce, the list recalculates on every keystroke. Typing "charmeleon" 
 Inside `usePokemonList`'s `useMemo`:
 
 ```typescript
-let list = debouncedFilter
-  ? viewModel.filterPokemonsByName(rawList, debouncedFilter)
-  : rawList;
-if (sortByHeight) list = viewModel.sortPokemonListByHeight(list);
-return list;
+let list = debouncedFilter ? viewModel.filterPokemonsByName(rawList, debouncedFilter) : rawList
+if (sortByHeight) list = viewModel.sortPokemonListByHeight(list)
+return list
 ```
 
 **Why filter first:** Sort is stable within the filtered set. Filtering first reduces the set before sorting, which is slightly more efficient. More importantly, it's semantically correct: the user filters to a subset, then optionally orders that subset.
 
 **Example:** If raw list is [charizard(17), charmander(6), charmeleon(11)] and filter is "char" and sort is by height:
+
 1. Filter: [charizard(17), charmander(6), charmeleon(11)] — all 3 match
 2. Sort: [charmander(6), charmeleon(11), charizard(17)]
 
@@ -170,18 +168,18 @@ PokemonListGrid renders visible items
 
 ## Files Changed & Why
 
-| File | Change | Why |
-|------|--------|-----|
-| `application/use-cases/filter-pokemons-by-name/FilterPokemonsByNameUseCase.ts` | Created | Pure domain use case — case-insensitive substring filter |
-| `application/use-cases/filter-pokemons-by-name/__tests__/FilterPokemonsByNameUseCase.test.ts` | Created | TDD unit tests for the use case |
-| `application/view-models/PokemonListViewModel.ts` | Added `filterPokemonsByName()` | ViewModel delegates to use case, following the sort pattern |
-| `application/view-models/__tests__/PokemonListViewModel.test.ts` | Extended | Verify ViewModel delegates correctly |
-| `shared/infrastructure/react/hooks/useDebounce.ts` | Created | Generic debounce hook used by `usePokemonList` |
-| `infrastructure/react/hooks/useListControls.ts` | Added `filterByName` + `setFilterByName` | Local state (not Redux) for transient filter value |
-| `infrastructure/react/hooks/__tests__/useListControls.test.ts` | Extended | Verify initial value and setter |
-| `infrastructure/react/hooks/usePokemonList.ts` | Added overloads, `useDebounce`, filter in `useMemo` | Core hook update — see decision 3 |
-| `infrastructure/react/hooks/__tests__/usePokemonList.filterByName.test.ts` | Created | TDD hook tests for filter behavior |
-| `PokemonListControls.tsx` | Added search input + `filterByName` props | UI: renders the `<input type="text">` with proper label |
-| `PokemonListSection.tsx` | Passes `filterByName` to hook and controls | Wires state from `useListControls` through the hook and into the UI |
-| `pages/Home/__tests__/helpers.ts` | Added `typeInNameFilter()` | User action helper following the project helper pattern |
-| `pages/Home/__tests__/Home.FilterByName.test.tsx` | Created | Integration test written first (TDD outside-in) |
+| File                                                                                          | Change                                              | Why                                                                 |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------- |
+| `application/use-cases/filter-pokemons-by-name/FilterPokemonsByNameUseCase.ts`                | Created                                             | Pure domain use case — case-insensitive substring filter            |
+| `application/use-cases/filter-pokemons-by-name/__tests__/FilterPokemonsByNameUseCase.test.ts` | Created                                             | TDD unit tests for the use case                                     |
+| `application/view-models/PokemonListViewModel.ts`                                             | Added `filterPokemonsByName()`                      | ViewModel delegates to use case, following the sort pattern         |
+| `application/view-models/__tests__/PokemonListViewModel.test.ts`                              | Extended                                            | Verify ViewModel delegates correctly                                |
+| `shared/infrastructure/react/hooks/useDebounce.ts`                                            | Created                                             | Generic debounce hook used by `usePokemonList`                      |
+| `infrastructure/react/hooks/useListControls.ts`                                               | Added `filterByName` + `setFilterByName`            | Local state (not Redux) for transient filter value                  |
+| `infrastructure/react/hooks/__tests__/useListControls.test.ts`                                | Extended                                            | Verify initial value and setter                                     |
+| `infrastructure/react/hooks/usePokemonList.ts`                                                | Added overloads, `useDebounce`, filter in `useMemo` | Core hook update — see decision 3                                   |
+| `infrastructure/react/hooks/__tests__/usePokemonList.filterByName.test.ts`                    | Created                                             | TDD hook tests for filter behavior                                  |
+| `PokemonListControls.tsx`                                                                     | Added search input + `filterByName` props           | UI: renders the `<input type="text">` with proper label             |
+| `PokemonListSection.tsx`                                                                      | Passes `filterByName` to hook and controls          | Wires state from `useListControls` through the hook and into the UI |
+| `pages/Home/__tests__/helpers.ts`                                                             | Added `typeInNameFilter()`                          | User action helper following the project helper pattern             |
+| `pages/Home/__tests__/Home.FilterByName.test.tsx`                                             | Created                                             | Integration test written first (TDD outside-in)                     |

@@ -114,14 +114,14 @@ Infrastructure implements ADAPTERS (concrete implementations)
 ```typescript
 // Domain defines the PORT
 export interface PokemonRepository {
-  findAllByType(type: PokemonType): Promise<PokemonReference[]>;
-  findDetailsByName(name: string): Promise<PokemonItem>;
+	findAllByType(type: PokemonType): Promise<PokemonReference[]>
+	findDetailsByName(name: string): Promise<PokemonItem>
 }
 
 // Infrastructure implements the ADAPTER
 export class HttpPokemonRepository implements PokemonRepository {
-  constructor(private readonly http: HttpClient) {}
-  // ... HTTP implementation
+	constructor(private readonly http: HttpClient) {}
+	// ... HTTP implementation
 }
 ```
 
@@ -169,17 +169,17 @@ Represents a Pokemon in the list with its essential properties.
 
 ```typescript
 export class PokemonListItem {
-  public readonly id: string;
-  public readonly name: string;
-  public height: number;
-  public imageUrl: string;
+	public readonly id: string
+	public readonly name: string
+	public height: number
+	public imageUrl: string
 
-  constructor(id: string, name: string, height: number, imageUrl: string) {
-    this.id = id;
-    this.name = name;
-    this.height = height;
-    this.imageUrl = imageUrl;
-  }
+	constructor(id: string, name: string, height: number, imageUrl: string) {
+		this.id = id
+		this.name = name
+		this.height = height
+		this.imageUrl = imageUrl
+	}
 }
 ```
 
@@ -246,34 +246,34 @@ const PokemonListItem = ({ pokemon }: Props) => {
 ```typescript
 // domain/entities/PokemonListItem.ts
 export class PokemonListItem {
-  public readonly id: string;
-  public readonly name: string;
-  public height: number;
-  public imageUrl: string;
+	public readonly id: string
+	public readonly name: string
+	public height: number
+	public imageUrl: string
 
-  constructor(id: string, name: string, height: number, imageUrl: string) {
-    this.id = id;
-    this.name = name;
-    this.height = height;
-    this.imageUrl = imageUrl;
-  }
+	constructor(id: string, name: string, height: number, imageUrl: string) {
+		this.id = id
+		this.name = name
+		this.height = height
+		this.imageUrl = imageUrl
+	}
 
-  // ✅ Behavior encapsulated in the entity
-  getSizeCategory(): "small" | "medium" | "large" {
-    if (this.height < 10) return "small";
-    if (this.height <= 20) return "medium";
-    return "large";
-  }
+	// ✅ Behavior encapsulated in the entity
+	getSizeCategory(): 'small' | 'medium' | 'large' {
+		if (this.height < 10) return 'small'
+		if (this.height <= 20) return 'medium'
+		return 'large'
+	}
 
-  // ✅ Helper method for UX
-  isConsideredLarge(): boolean {
-    return this.height > 20;
-  }
+	// ✅ Helper method for UX
+	isConsideredLarge(): boolean {
+		return this.height > 20
+	}
 
-  // ✅ Business rule: Very tall Pokemon are "boss-tier"
-  isBossTier(): boolean {
-    return this.height > 30;
-  }
+	// ✅ Business rule: Very tall Pokemon are "boss-tier"
+	isBossTier(): boolean {
+		return this.height > 30
+	}
 }
 ```
 
@@ -281,39 +281,39 @@ export class PokemonListItem {
 
 ```typescript
 // domain/entities/__tests__/PokemonListItem.test.ts
-import { PokemonListItem } from "../PokemonListItem";
+import { PokemonListItem } from '../PokemonListItem'
 
-describe("PokemonListItem", () => {
-  it("should classify small pokemon correctly", () => {
-    const pikachu = new PokemonListItem("1", "pikachu", 4, "img.png");
+describe('PokemonListItem', () => {
+	it('should classify small pokemon correctly', () => {
+		const pikachu = new PokemonListItem('1', 'pikachu', 4, 'img.png')
 
-    expect(pikachu.getSizeCategory()).toBe("small");
-    expect(pikachu.isConsideredLarge()).toBe(false);
-    expect(pikachu.isBossTier()).toBe(false);
-  });
+		expect(pikachu.getSizeCategory()).toBe('small')
+		expect(pikachu.isConsideredLarge()).toBe(false)
+		expect(pikachu.isBossTier()).toBe(false)
+	})
 
-  it("should classify medium pokemon correctly", () => {
-    const charizard = new PokemonListItem("2", "charizard", 17, "img.png");
+	it('should classify medium pokemon correctly', () => {
+		const charizard = new PokemonListItem('2', 'charizard', 17, 'img.png')
 
-    expect(charizard.getSizeCategory()).toBe("medium");
-    expect(charizard.isConsideredLarge()).toBe(false);
-    expect(charizard.isBossTier()).toBe(false);
-  });
+		expect(charizard.getSizeCategory()).toBe('medium')
+		expect(charizard.isConsideredLarge()).toBe(false)
+		expect(charizard.isBossTier()).toBe(false)
+	})
 
-  it("should classify large pokemon correctly", () => {
-    const onix = new PokemonListItem("3", "onix", 88, "img.png");
+	it('should classify large pokemon correctly', () => {
+		const onix = new PokemonListItem('3', 'onix', 88, 'img.png')
 
-    expect(onix.getSizeCategory()).toBe("large");
-    expect(onix.isConsideredLarge()).toBe(true);
-    expect(onix.isBossTier()).toBe(true);
-  });
+		expect(onix.getSizeCategory()).toBe('large')
+		expect(onix.isConsideredLarge()).toBe(true)
+		expect(onix.isBossTier()).toBe(true)
+	})
 
-  it("should identify boss-tier pokemon", () => {
-    const gyarados = new PokemonListItem("4", "gyarados", 65, "img.png");
+	it('should identify boss-tier pokemon', () => {
+		const gyarados = new PokemonListItem('4', 'gyarados', 65, 'img.png')
 
-    expect(gyarados.isBossTier()).toBe(true);
-  });
-});
+		expect(gyarados.isBossTier()).toBe(true)
+	})
+})
 ```
 
 **Usage in UI (Humble Component):**
@@ -349,21 +349,21 @@ const PokemonListItem = ({ pokemon }: { pokemon: PokemonListItem }) => {
 
    ```typescript
    // ✅ Pure test, without React
-   const pokemon = new PokemonListItem("1", "onix", 88, "img.png");
-   expect(pokemon.getSizeCategory()).toBe("large");
+   const pokemon = new PokemonListItem('1', 'onix', 88, 'img.png')
+   expect(pokemon.getSizeCategory()).toBe('large')
    ```
 
 3. **Reusable throughout the Application**
 
    ```typescript
    // Usage in PokemonList
-   pokemon.getSizeCategory();
+   pokemon.getSizeCategory()
 
    // Usage in PokemonDetail
-   pokemon.isBossTier();
+   pokemon.isBossTier()
 
    // Usage in PokemonCard
-   pokemon.isConsideredLarge();
+   pokemon.isConsideredLarge()
    ```
 
 4. **Consistent with Clean Architecture**
@@ -382,37 +382,37 @@ const PokemonListItem = ({ pokemon }: { pokemon: PokemonListItem }) => {
 
 ```typescript
 export class PokemonListItem {
-  // ... properties
+	// ... properties
 
-  // Example 1: Name formatting for display
-  getDisplayName(): string {
-    return this.name.charAt(0).toUpperCase() + this.name.slice(1);
-  }
+	// Example 1: Name formatting for display
+	getDisplayName(): string {
+		return this.name.charAt(0).toUpperCase() + this.name.slice(1)
+	}
 
-  // Example 2: Data validation
-  isValid(): boolean {
-    return this.height > 0 && this.imageUrl.length > 0;
-  }
+	// Example 2: Data validation
+	isValid(): boolean {
+		return this.height > 0 && this.imageUrl.length > 0
+	}
 
-  // Example 3: Comparison for sorting
-  isTallerThan(other: PokemonListItem): boolean {
-    return this.height > other.height;
-  }
+	// Example 3: Comparison for sorting
+	isTallerThan(other: PokemonListItem): boolean {
+		return this.height > other.height
+	}
 
-  // Example 4: Serialization for API
-  toJSON(): Record<string, unknown> {
-    return {
-      id: this.id,
-      name: this.name,
-      height: this.height,
-      imageUrl: this.imageUrl,
-    };
-  }
+	// Example 4: Serialization for API
+	toJSON(): Record<string, unknown> {
+		return {
+			id: this.id,
+			name: this.name,
+			height: this.height,
+			imageUrl: this.imageUrl
+		}
+	}
 
-  // Example 5: Domain Calculations
-  getHeightInMeters(): number {
-    return this.height / 10; // PokeAPI uses decimeters
-  }
+	// Example 5: Domain Calculations
+	getHeightInMeters(): number {
+		return this.height / 10 // PokeAPI uses decimeters
+	}
 }
 ```
 
@@ -440,11 +440,11 @@ Represents the Pokemon type (fire, water, grass, etc.)
 
 ```typescript
 export class PokemonType {
-  public readonly value: string;
+	public readonly value: string
 
-  constructor(value: string) {
-    this.value = value;
-  }
+	constructor(value: string) {
+		this.value = value
+	}
 }
 ```
 
@@ -460,11 +460,11 @@ Represents a partial Pokemon obtained when searching by type.
 
 ```typescript
 export class PokemonReference {
-  public readonly name: string;
+	public readonly name: string
 
-  constructor(name: string) {
-    this.name = name;
-  }
+	constructor(name: string) {
+		this.name = name
+	}
 }
 ```
 
@@ -480,15 +480,15 @@ Represents the details of an individual Pokemon.
 
 ```typescript
 export class PokemonItem {
-  public readonly name: string;
-  public readonly height: number;
-  public readonly imageUrl: string;
+	public readonly name: string
+	public readonly height: number
+	public readonly imageUrl: string
 
-  constructor(name: string, height: number, imageUrl: string) {
-    this.name = name;
-    this.height = height;
-    this.imageUrl = imageUrl;
-  }
+	constructor(name: string, height: number, imageUrl: string) {
+		this.name = name
+		this.height = height
+		this.imageUrl = imageUrl
+	}
 }
 ```
 
@@ -501,13 +501,13 @@ export class PokemonItem {
 Defines the contract for obtaining Pokemon data, without specifying how.
 
 ```typescript
-import { PokemonItem } from "../value-objects/PokemonItem.ts";
-import { PokemonReference } from "../value-objects/PokemonReference.ts";
-import { PokemonType } from "../value-objects/PokemonType";
+import { PokemonItem } from '../value-objects/PokemonItem.ts'
+import { PokemonReference } from '../value-objects/PokemonReference.ts'
+import { PokemonType } from '../value-objects/PokemonType'
 
 export interface PokemonRepository {
-  findAllByType(type: PokemonType): Promise<PokemonReference[]>;
-  findDetailsByName(name: string): Promise<PokemonItem>;
+	findAllByType(type: PokemonType): Promise<PokemonReference[]>
+	findDetailsByName(name: string): Promise<PokemonItem>
 }
 ```
 
@@ -527,18 +527,18 @@ Domain configuration for virtualization.
 
 ```typescript
 export const responsiveBreakpoints = {
-  desktopMinWidth: 768,
-  tabletMinWidth: 640,
-  desktopColumns: 5,
-  tabletColumns: 3,
-  mobileColumns: 2,
-} as const;
+	desktopMinWidth: 768,
+	tabletMinWidth: 640,
+	desktopColumns: 5,
+	tabletColumns: 3,
+	mobileColumns: 2
+} as const
 
 export const pokemonListConfig = {
-  gap: 16,
-  itemHeight: 200,
-  overscan: 5,
-} as const;
+	gap: 16,
+	itemHeight: 200,
+	overscan: 5
+} as const
 ```
 
 **Why it's in Domain:**
@@ -561,24 +561,22 @@ Orchestrates getting the complete list of Pokemon by type.
 
 ```typescript
 export class GetPokemonListUseCase {
-  constructor(private readonly repository: PokemonRepository) {}
+	constructor(private readonly repository: PokemonRepository) {}
 
-  async execute(type: PokemonType): Promise<PokemonListItem[]> {
-    // 1. Get partial list by type
-    const pokemonsByType = await this.repository.findAllByType(type);
+	async execute(type: PokemonType): Promise<PokemonListItem[]> {
+		// 1. Get partial list by type
+		const pokemonsByType = await this.repository.findAllByType(type)
 
-    // 2. Get details for each Pokemon in parallel
-    const detailsPromises = pokemonsByType.map((pokemon) =>
-      this.repository.findDetailsByName(pokemon.name)
-    );
-    const details = await Promise.all(detailsPromises);
+		// 2. Get details for each Pokemon in parallel
+		const detailsPromises = pokemonsByType.map((pokemon) => this.repository.findDetailsByName(pokemon.name))
+		const details = await Promise.all(detailsPromises)
 
-    // 3. Map to domain entities
-    const idGenerator = new UuidGenerator();
-    const items = mapToDomainList(pokemonsByType, details, idGenerator);
+		// 3. Map to domain entities
+		const idGenerator = new UuidGenerator()
+		const items = mapToDomainList(pokemonsByType, details, idGenerator)
 
-    return items;
-  }
+		return items
+	}
 }
 ```
 
@@ -613,9 +611,9 @@ Sorts a list of Pokemon by height.
 
 ```typescript
 export class SortPokemonsByHeightUseCase {
-  static execute(list: PokemonListItem[]): PokemonListItem[] {
-    return [...list].sort((a, b) => a.height - b.height);
-  }
+	static execute(list: PokemonListItem[]): PokemonListItem[] {
+		return [...list].sort((a, b) => a.height - b.height)
+	}
 }
 ```
 
@@ -628,20 +626,19 @@ export class SortPokemonsByHeightUseCase {
 **Tests:**
 
 ```typescript
-it("sorts pokemons by height in ascending order", () => {
-  const pokemons = [
-    mockPokemonListItemIvysaur, // height: 20
-    mockPokemonListItemBulbasaur, // height: 7
-    mockPokemonListItemVenusaur, // height: 12
-  ];
+it('sorts pokemons by height in ascending order', () => {
+	const pokemons = [
+		mockPokemonListItemIvysaur, // height: 20
+		mockPokemonListItemBulbasaur, // height: 7
+		mockPokemonListItemVenusaur // height: 12
+	]
 
-  const [sorted1, sorted2, sorted3] =
-    SortPokemonsByHeightUseCase.execute(pokemons);
+	const [sorted1, sorted2, sorted3] = SortPokemonsByHeightUseCase.execute(pokemons)
 
-  expect(sorted1.height).toBe(7);
-  expect(sorted2.height).toBe(12);
-  expect(sorted3.height).toBe(20);
-});
+	expect(sorted1.height).toBe(7)
+	expect(sorted2.height).toBe(12)
+	expect(sorted3.height).toBe(20)
+})
 ```
 
 ---
@@ -654,21 +651,21 @@ Prepares data for the view, without knowing React.
 
 ```typescript
 export class PokemonListViewModel {
-  constructor(private readonly repository: PokemonRepository) {}
+	constructor(private readonly repository: PokemonRepository) {}
 
-  async loadPokemonList(type: string): Promise<PokemonListItem[]> {
-    if (type === "") {
-      return [];
-    }
+	async loadPokemonList(type: string): Promise<PokemonListItem[]> {
+		if (type === '') {
+			return []
+		}
 
-    const pokemonType = new PokemonType(type);
-    const useCase = new GetPokemonListUseCase(this.repository);
-    return await useCase.execute(pokemonType);
-  }
+		const pokemonType = new PokemonType(type)
+		const useCase = new GetPokemonListUseCase(this.repository)
+		return await useCase.execute(pokemonType)
+	}
 
-  sortPokemonListByHeight(list: PokemonListItem[]): PokemonListItem[] {
-    return SortPokemonsByHeightUseCase.execute(list);
-  }
+	sortPokemonListByHeight(list: PokemonListItem[]): PokemonListItem[] {
+		return SortPokemonsByHeightUseCase.execute(list)
+	}
 }
 ```
 
@@ -682,24 +679,24 @@ export class PokemonListViewModel {
 **Tests:**
 
 ```typescript
-it("should load pokemon list by type", async () => {
-  const mockRepository: PokemonRepository = {
-    /* ... */
-  };
-  const viewModel = new PokemonListViewModel(mockRepository);
+it('should load pokemon list by type', async () => {
+	const mockRepository: PokemonRepository = {
+		/* ... */
+	}
+	const viewModel = new PokemonListViewModel(mockRepository)
 
-  const result = await viewModel.loadPokemonList("fire");
+	const result = await viewModel.loadPokemonList('fire')
 
-  expect(result).toHaveLength(2);
-  expect(result[0].name).toBe("charizard");
-});
+	expect(result).toHaveLength(2)
+	expect(result[0].name).toBe('charizard')
+})
 
-it("should return empty array when type is empty", async () => {
-  const viewModel = new PokemonListViewModel(mockRepository);
-  const result = await viewModel.loadPokemonList("");
+it('should return empty array when type is empty', async () => {
+	const viewModel = new PokemonListViewModel(mockRepository)
+	const result = await viewModel.loadPokemonList('')
 
-  expect(result).toEqual([]);
-});
+	expect(result).toEqual([])
+})
 ```
 
 ---
@@ -711,29 +708,20 @@ it("should return empty array when type is empty", async () => {
 Transforms DTOs into domain entities.
 
 ```typescript
-export function mapToDomainList(
-  list: PokemonReference[],
-  details: PokemonItem[],
-  idGenerator: IdGenerator
-): PokemonListItem[] {
-  return list.map((item, index) => {
-    const detail = details[index];
+export function mapToDomainList(list: PokemonReference[], details: PokemonItem[], idGenerator: IdGenerator): PokemonListItem[] {
+	return list.map((item, index) => {
+		const detail = details[index]
 
-    if (!detail) {
-      throw new Error(`Detail not found for item: ${item.name}`);
-    }
+		if (!detail) {
+			throw new Error(`Detail not found for item: ${item.name}`)
+		}
 
-    if (item.name !== detail.name) {
-      throw new Error(`Name mismatch: ${item.name} vs ${detail.name}`);
-    }
+		if (item.name !== detail.name) {
+			throw new Error(`Name mismatch: ${item.name} vs ${detail.name}`)
+		}
 
-    return new PokemonListItem(
-      idGenerator.generate(),
-      item.name,
-      detail.height,
-      detail.imageUrl
-    );
-  });
+		return new PokemonListItem(idGenerator.generate(), item.name, detail.height, detail.imageUrl)
+	})
 }
 ```
 
@@ -757,29 +745,19 @@ Implementation of the `PokemonRepository` port using HTTP.
 
 ```typescript
 export class HttpPokemonRepository implements PokemonRepository {
-  constructor(private readonly http: HttpClient) {}
+	constructor(private readonly http: HttpClient) {}
 
-  async findAllByType(type: PokemonType): Promise<PokemonReference[]> {
-    const data = await this.http.get<RawPokemonTypeResponse>(
-      `${url.TYPE}${type.value}`
-    );
+	async findAllByType(type: PokemonType): Promise<PokemonReference[]> {
+		const data = await this.http.get<RawPokemonTypeResponse>(`${url.TYPE}${type.value}`)
 
-    return data.pokemon.map(
-      (rawItem: RawPokemonReference) => new PokemonReference(rawItem.pokemon.name)
-    );
-  }
+		return data.pokemon.map((rawItem: RawPokemonReference) => new PokemonReference(rawItem.pokemon.name))
+	}
 
-  async findDetailsByName(name: string): Promise<PokemonItem> {
-    const data = await this.http.get<RawPokemonItem>(
-      `${url.POKEMON}${name}`
-    );
+	async findDetailsByName(name: string): Promise<PokemonItem> {
+		const data = await this.http.get<RawPokemonItem>(`${url.POKEMON}${name}`)
 
-    return new PokemonItem(
-      data.name,
-      data.height,
-      data.sprites.front_default
-    );
-  }
+		return new PokemonItem(data.name, data.height, data.sprites.front_default)
+	}
 }
 ```
 
@@ -793,18 +771,18 @@ export class HttpPokemonRepository implements PokemonRepository {
 **Tests:**
 
 ```typescript
-it("should return a list of pokemons by type", async () => {
-  const type = new PokemonType("fire");
+it('should return a list of pokemons by type', async () => {
+	const type = new PokemonType('fire')
 
-  globalThis.fetch.mockResolvedValue({
-    json: async () => pokemonByTypeResponseMock,
-  });
+	globalThis.fetch.mockResolvedValue({
+		json: async () => pokemonByTypeResponseMock
+	})
 
-  const [pokemon1, pokemon2] = await repo.findAllByType(type);
+	const [pokemon1, pokemon2] = await repo.findAllByType(type)
 
-  expect(pokemon1).toBeInstanceOf(PokemonReference);
-  expect(pokemon1.name).toBe("charmander");
-});
+	expect(pokemon1).toBeInstanceOf(PokemonReference)
+	expect(pokemon1.name).toBe('charmander')
+})
 ```
 
 ---
@@ -815,7 +793,7 @@ it("should return a list of pokemons by type", async () => {
 
 ```typescript
 export interface HttpClient {
-  get<T>(url: string): Promise<T>;
+	get<T>(url: string): Promise<T>
 }
 ```
 
@@ -823,21 +801,21 @@ export interface HttpClient {
 
 ```typescript
 export class FetchHttpClient implements HttpClient {
-  constructor(private readonly baseUrl: string) {}
+	constructor(private readonly baseUrl: string) {}
 
-  private buildUrl(path: string): string {
-    return `${this.baseUrl}${path}`;
-  }
+	private buildUrl(path: string): string {
+		return `${this.baseUrl}${path}`
+	}
 
-  async get<T>(path: string): Promise<T> {
-    const response = await fetch(this.buildUrl(path));
+	async get<T>(path: string): Promise<T> {
+		const response = await fetch(this.buildUrl(path))
 
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
+		if (!response.ok) {
+			throw new Error(`HTTP error! status: ${response.status}`)
+		}
 
-    return response.json() as Promise<T>;
-  }
+		return response.json() as Promise<T>
+	}
 }
 ```
 
@@ -856,72 +834,60 @@ export class FetchHttpClient implements HttpClient {
 React hook that acts as a **thin adapter** between React and the ViewModel.
 
 ```typescript
-function usePokemonList(
-  selectedType: string,
-  secondParam?: boolean | PokemonRepository
-): UsePokemonListResult {
-  const [pokemonList, setPokemonList] = useState<PokemonListItem[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [isError, setIsError] = useState<boolean>(false);
+function usePokemonList(selectedType: string, secondParam?: boolean | PokemonRepository): UsePokemonListResult {
+	const [pokemonList, setPokemonList] = useState<PokemonListItem[]>([])
+	const [isLoading, setIsLoading] = useState<boolean>(false)
+	const [isError, setIsError] = useState<boolean>(false)
 
-  // Setup infrastructure
-  const httpClient = useMemo(
-    () => new FetchHttpClient("https://pokeapi.co/api/v2/"),
-    []
-  );
+	// Setup infrastructure
+	const httpClient = useMemo(() => new FetchHttpClient('https://pokeapi.co/api/v2/'), [])
 
-  const repository = useMemo(() => {
-    if (isRepositoryInjected) {
-      return secondParam as PokemonRepository;
-    }
-    return new HttpPokemonRepository(httpClient);
-  }, [httpClient, isRepositoryInjected, secondParam]);
+	const repository = useMemo(() => {
+		if (isRepositoryInjected) {
+			return secondParam as PokemonRepository
+		}
+		return new HttpPokemonRepository(httpClient)
+	}, [httpClient, isRepositoryInjected, secondParam])
 
-  const viewModel = useMemo(
-    () => new PokemonListViewModel(repository),
-    [repository]
-  );
+	const viewModel = useMemo(() => new PokemonListViewModel(repository), [repository])
 
-  // Expose sorting function for component composition
-  const sortByHeight = useCallback(
-    (list: PokemonListItem[]) => viewModel.sortPokemonListByHeight(list),
-    [viewModel]
-  );
+	// Expose sorting function for component composition
+	const sortByHeight = useCallback((list: PokemonListItem[]) => viewModel.sortPokemonListByHeight(list), [viewModel])
 
-  // Data fetching
-  useEffect(() => {
-    if (!selectedType) {
-      setPokemonList([]);
-      setIsLoading(false);
-      setIsError(false);
-      return;
-    }
+	// Data fetching
+	useEffect(() => {
+		if (!selectedType) {
+			setPokemonList([])
+			setIsLoading(false)
+			setIsError(false)
+			return
+		}
 
-    const fetchData = async () => {
-      setIsLoading(true);
-      setIsError(false);
+		const fetchData = async () => {
+			setIsLoading(true)
+			setIsError(false)
 
-      try {
-        const result = await viewModel.loadPokemonList(selectedType);
-        setPokemonList(result);
-      } catch (error) {
-        console.error("Error fetching pokemon list:", error);
-        setPokemonList([]);
-        setIsError(true);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+			try {
+				const result = await viewModel.loadPokemonList(selectedType)
+				setPokemonList(result)
+			} catch (error) {
+				console.error('Error fetching pokemon list:', error)
+				setPokemonList([])
+				setIsError(true)
+			} finally {
+				setIsLoading(false)
+			}
+		}
 
-    fetchData();
-  }, [selectedType, viewModel]);
+		fetchData()
+	}, [selectedType, viewModel])
 
-  return {
-    pokemonList,
-    isLoading,
-    isError,
-    sortByHeight,
-  };
+	return {
+		pokemonList,
+		isLoading,
+		isError,
+		sortByHeight
+	}
 }
 ```
 
@@ -940,17 +906,15 @@ function usePokemonList(
 **Tests:**
 
 ```typescript
-it("returns a list of Pokemon items with the required values", async () => {
-  const { result } = renderHook(() =>
-    usePokemonList("grass", testData.mockRepository!)
-  );
+it('returns a list of Pokemon items with the required values', async () => {
+	const { result } = renderHook(() => usePokemonList('grass', testData.mockRepository!))
 
-  await waitFor(() => {
-    expect(result.current.pokemonList.length).toBe(3);
-  });
+	await waitFor(() => {
+		expect(result.current.pokemonList.length).toBe(3)
+	})
 
-  expect(result.current.pokemonList[0].name).toBe("bulbasaur");
-});
+	expect(result.current.pokemonList[0].name).toBe('bulbasaur')
+})
 ```
 
 ---
@@ -963,33 +927,28 @@ Pure logic to calculate which items are visible in a virtualized grid.
 
 ```typescript
 export class VirtualGridCalculator<T> {
-  constructor(
-    private readonly items: T[],
-    private readonly config: VirtualGridConfig
-  ) {}
+	constructor(
+		private readonly items: T[],
+		private readonly config: VirtualGridConfig
+	) {}
 
-  calculateVisibleRange(): VirtualGridRange {
-    const rowHeight = this.config.itemHeight + this.config.gap;
-    const visibleStartRow = Math.floor(
-      Math.max(0, this.config.scrollTop) / rowHeight
-    );
-    // ... virtualization calculations
-  }
+	calculateVisibleRange(): VirtualGridRange {
+		const rowHeight = this.config.itemHeight + this.config.gap
+		const visibleStartRow = Math.floor(Math.max(0, this.config.scrollTop) / rowHeight)
+		// ... virtualization calculations
+	}
 
-  getVisibleItems(): VirtualGridItem<T>[] {
-    const { startIndex, endIndex } = this.calculateVisibleRange();
-    return this.items.slice(startIndex, endIndex).map(/* ... */);
-  }
+	getVisibleItems(): VirtualGridItem<T>[] {
+		const { startIndex, endIndex } = this.calculateVisibleRange()
+		return this.items.slice(startIndex, endIndex).map(/* ... */)
+	}
 
-  static calculateColumns(
-    width: number,
-    breakpoints: ResponsiveBreakpoints
-  ): number {
-    if (width >= breakpoints.desktopMinWidth) {
-      return breakpoints.desktopColumns;
-    }
-    // ... responsive logic
-  }
+	static calculateColumns(width: number, breakpoints: ResponsiveBreakpoints): number {
+		if (width >= breakpoints.desktopMinWidth) {
+			return breakpoints.desktopColumns
+		}
+		// ... responsive logic
+	}
 }
 ```
 
@@ -1004,30 +963,22 @@ export class VirtualGridCalculator<T> {
 Hook that uses `VirtualGridCalculator` and manages DOM events.
 
 ```typescript
-export function useVirtualGridList<T>(
-  items: T[],
-  options: VirtualListOptions
-): VirtualListResult<T> {
-  const [scrollTop, setScrollTop] = useState(0);
-  const [columns, setColumns] = useState(() =>
-    VirtualGridCalculator.calculateColumns(window.innerWidth, breakpoints)
-  );
+export function useVirtualGridList<T>(items: T[], options: VirtualListOptions): VirtualListResult<T> {
+	const [scrollTop, setScrollTop] = useState(0)
+	const [columns, setColumns] = useState(() => VirtualGridCalculator.calculateColumns(window.innerWidth, breakpoints))
 
-  useLayoutEffect(() => {
-    const handleScroll = () => setScrollTop(window.scrollY);
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+	useLayoutEffect(() => {
+		const handleScroll = () => setScrollTop(window.scrollY)
+		window.addEventListener('scroll', handleScroll)
+		return () => window.removeEventListener('scroll', handleScroll)
+	}, [])
 
-  const calculator = useMemo(
-    () => new VirtualGridCalculator(items, { ...config, columns, scrollTop }),
-    [items, config, columns, scrollTop]
-  );
+	const calculator = useMemo(() => new VirtualGridCalculator(items, { ...config, columns, scrollTop }), [items, config, columns, scrollTop])
 
-  return {
-    visibleItems: calculator.getVisibleItems(),
-    totalHeight: calculator.calculateTotalHeight(),
-  };
+	return {
+		visibleItems: calculator.getVisibleItems(),
+		totalHeight: calculator.calculateTotalHeight()
+	}
 }
 ```
 
@@ -1268,27 +1219,27 @@ it("returns a list of Pokemon items", async () => {
 
 ```typescript
 // PokemonListViewModel.test.ts
-it("should load pokemon list by type", async () => {
-  const mockRepo = {
-    /* ... */
-  };
-  const viewModel = new PokemonListViewModel(mockRepo);
+it('should load pokemon list by type', async () => {
+	const mockRepo = {
+		/* ... */
+	}
+	const viewModel = new PokemonListViewModel(mockRepo)
 
-  const result = await viewModel.loadPokemonList("fire");
+	const result = await viewModel.loadPokemonList('fire')
 
-  expect(result).toHaveLength(2);
-});
+	expect(result).toHaveLength(2)
+})
 ```
 
 #### **Calculator Tests**
 
 ```typescript
 // VirtualGridCalculator.test.ts
-it("should calculate total height correctly", () => {
-  const calculator = new VirtualGridCalculator(mockItems, config);
+it('should calculate total height correctly', () => {
+	const calculator = new VirtualGridCalculator(mockItems, config)
 
-  expect(calculator.calculateTotalHeight()).toBe(1190);
-});
+	expect(calculator.calculateTotalHeight()).toBe(1190)
+})
 ```
 
 ---
@@ -1301,28 +1252,28 @@ it("should calculate total height correctly", () => {
 
 ```typescript
 // HttpPokemonRepository.test.ts
-it("should return a list of pokemons by type", async () => {
-  globalThis.fetch.mockResolvedValue({
-    json: async () => pokemonByTypeResponseMock,
-  });
+it('should return a list of pokemons by type', async () => {
+	globalThis.fetch.mockResolvedValue({
+		json: async () => pokemonByTypeResponseMock
+	})
 
-  const [pokemon1] = await repo.findAllByType(new PokemonType("fire"));
+	const [pokemon1] = await repo.findAllByType(new PokemonType('fire'))
 
-  expect(pokemon1.name).toBe("charmander");
-});
+	expect(pokemon1.name).toBe('charmander')
+})
 ```
 
 #### **Hook Tests**
 
 ```typescript
 // usePokemonList.test.ts
-it("returns a list of Pokemon items", async () => {
-  const { result } = renderHook(() => usePokemonList("grass", mockRepository));
+it('returns a list of Pokemon items', async () => {
+	const { result } = renderHook(() => usePokemonList('grass', mockRepository))
 
-  await waitFor(() => {
-    expect(result.current.pokemonList.length).toBe(3);
-  });
-});
+	await waitFor(() => {
+		expect(result.current.pokemonList.length).toBe(3)
+	})
+})
 ```
 
 ---
@@ -1399,18 +1350,18 @@ const PokemonList = () => {
 
 ```typescript
 // ✅ ViewModel test (without React)
-it("loads pokemon list", async () => {
-  const viewModel = new PokemonListViewModel(mockRepo);
-  const result = await viewModel.loadPokemonList("fire");
-  expect(result[0].name).toBe("charmander");
-});
+it('loads pokemon list', async () => {
+	const viewModel = new PokemonListViewModel(mockRepo)
+	const result = await viewModel.loadPokemonList('fire')
+	expect(result[0].name).toBe('charmander')
+})
 
 // ✅ Use Case test (without HTTP)
-it("coordinates repository calls", async () => {
-  const useCase = new GetPokemonListUseCase(mockRepo);
-  const result = await useCase.execute(new PokemonType("fire"));
-  expect(result).toHaveLength(3);
-});
+it('coordinates repository calls', async () => {
+	const useCase = new GetPokemonListUseCase(mockRepo)
+	const result = await useCase.execute(new PokemonType('fire'))
+	expect(result).toHaveLength(3)
+})
 ```
 
 **Test Coverage:**
@@ -1441,9 +1392,9 @@ src/infrastructure/
 
 ```typescript
 // Use Cases are classes, can be reused
-const sortUseCase = new SortPokemonsByHeightUseCase();
-const sorted1 = sortUseCase.execute(list1);
-const sorted2 = sortUseCase.execute(list2); // Reused
+const sortUseCase = new SortPokemonsByHeightUseCase()
+const sorted1 = sortUseCase.execute(list1)
+const sorted2 = sortUseCase.execute(list2) // Reused
 ```
 
 ---
@@ -1479,19 +1430,19 @@ pokemon-list/
 ```typescript
 // Just create new adapter
 class CachedPokemonRepository implements PokemonRepository {
-  constructor(
-    private readonly httpRepo: HttpPokemonRepository,
-    private readonly cache: LocalStorageCache
-  ) {}
+	constructor(
+		private readonly httpRepo: HttpPokemonRepository,
+		private readonly cache: LocalStorageCache
+	) {}
 
-  async findAllByType(type: PokemonType): Promise<PokemonReference[]> {
-    const cached = this.cache.get(type.value);
-    if (cached) return cached;
+	async findAllByType(type: PokemonType): Promise<PokemonReference[]> {
+		const cached = this.cache.get(type.value)
+		if (cached) return cached
 
-    const result = await this.httpRepo.findAllByType(type);
-    this.cache.set(type.value, result);
-    return result;
-  }
+		const result = await this.httpRepo.findAllByType(type)
+		this.cache.set(type.value, result)
+		return result
+	}
 }
 ```
 
@@ -1506,18 +1457,18 @@ class CachedPokemonRepository implements PokemonRepository {
 ```typescript
 // ❌ Before: validation repeated
 function loadPokemon(type: string) {
-  if (!type || type.length === 0) throw new Error("Invalid type");
-  // ...
+	if (!type || type.length === 0) throw new Error('Invalid type')
+	// ...
 }
 
 // ✅ After: centralized validation
 class PokemonType {
-  constructor(value: string) {
-    if (!value || value.length === 0) {
-      throw new Error("Pokemon type cannot be empty");
-    }
-    this.value = value;
-  }
+	constructor(value: string) {
+		if (!value || value.length === 0) {
+			throw new Error('Pokemon type cannot be empty')
+		}
+		this.value = value
+	}
 }
 ```
 
@@ -1554,13 +1505,13 @@ class GetPokemonListUseCase {
 
 ```typescript
 // ✅ ViewModel can be tested without React
-const viewModel = new PokemonListViewModel(mockRepo);
-const result = await viewModel.loadPokemonList("fire");
-expect(result[0].name).toBe("charmander");
+const viewModel = new PokemonListViewModel(mockRepo)
+const result = await viewModel.loadPokemonList('fire')
+expect(result[0].name).toBe('charmander')
 
 // ✅ Hook only translates to React
-const pokemonList = await viewModel.loadPokemonList(type);
-setPokemonList(pokemonList);
+const pokemonList = await viewModel.loadPokemonList(type)
+setPokemonList(pokemonList)
 ```
 
 ---
@@ -1570,20 +1521,20 @@ setPokemonList(pokemonList);
 ```typescript
 // ✅ Single reusable HttpClient
 class FetchHttpClient implements HttpClient {
-  async get<T>(path: string): Promise<T> {
-    /* ... */
-  }
+	async get<T>(path: string): Promise<T> {
+		/* ... */
+	}
 }
 
 // Used by multiple repositories
 class HttpPokemonRepository {
-  /* uses HttpClient */
+	/* uses HttpClient */
 }
 class HttpPokemonTypeRepository {
-  /* uses HttpClient */
+	/* uses HttpClient */
 }
 class HttpPokemonDetailRepository {
-  /* uses HttpClient */
+	/* uses HttpClient */
 }
 ```
 

@@ -1,22 +1,22 @@
-import { useState, useEffect, useMemo } from "react";
-import { PokemonListItem } from "../../../domain/entities/PokemonListItem";
-import { PokemonRepository } from "../../../domain/ports/PokemonRepository";
-import { PokemonListViewModel } from "../../../application/view-models/PokemonListViewModel";
-import { HttpPokemonRepository } from "../../http/HttpPokemonRepository";
-import { FetchHttpClient } from "../../../../../shared/infrastructure/client/fetch/FetchHttpClient";
-import { useAppSelector } from "../../../../../shared/infrastructure/redux/hooks";
-import { useDebounce } from "../../../../../shared/infrastructure/react/hooks/useDebounce";
+import { useState, useEffect, useMemo } from 'react'
+import { PokemonListItem } from '../../../domain/entities/PokemonListItem'
+import { PokemonRepository } from '../../../domain/ports/PokemonRepository'
+import { PokemonListViewModel } from '../../../application/view-models/PokemonListViewModel'
+import { HttpPokemonRepository } from '../../http/HttpPokemonRepository'
+import { FetchHttpClient } from '../../../../../shared/infrastructure/client/fetch/FetchHttpClient'
+import { useAppSelector } from '../../../../../shared/infrastructure/redux/hooks'
+import { useDebounce } from '../../../../../shared/infrastructure/react/hooks/useDebounce'
 
 export interface ListFilters {
-  filterByName?: string;
-  filterByMinHeight?: number;
-  filterByMaxHeight?: number;
+	filterByName?: string
+	filterByMinHeight?: number
+	filterByMaxHeight?: number
 }
 
 interface UsePokemonListResult {
-  pokemonList: PokemonListItem[];
-  isLoading: boolean;
-  isError: boolean;
+	pokemonList: PokemonListItem[]
+	isLoading: boolean
+	isError: boolean
 }
 
 /**
@@ -46,133 +46,94 @@ interface UsePokemonListResult {
  */
 
 // Overload for component usage (no filter or with ListFilters)
-function usePokemonList(
-  selectedType: string,
-  filters?: ListFilters,
-): UsePokemonListResult;
+function usePokemonList(selectedType: string, filters?: ListFilters): UsePokemonListResult
 
 // Overload for testing (with repository injection, optional ListFilters)
-function usePokemonList(
-  selectedType: string,
-  repository: PokemonRepository,
-  filters?: ListFilters,
-): UsePokemonListResult;
+function usePokemonList(selectedType: string, repository: PokemonRepository, filters?: ListFilters): UsePokemonListResult
 
 // Implementation
-function usePokemonList(
-  selectedType: string,
-  secondParam?: PokemonRepository | ListFilters,
-  thirdParam?: ListFilters,
-): UsePokemonListResult {
-  const [rawList, setRawList] = useState<PokemonListItem[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [isError, setIsError] = useState<boolean>(false);
+function usePokemonList(selectedType: string, secondParam?: PokemonRepository | ListFilters, thirdParam?: ListFilters): UsePokemonListResult {
+	const [rawList, setRawList] = useState<PokemonListItem[]>([])
+	const [isLoading, setIsLoading] = useState<boolean>(false)
+	const [isError, setIsError] = useState<boolean>(false)
 
-  const sortByHeight = useAppSelector(
-    (state) => state.listControls.sortByHeight,
-  );
+	const sortByHeight = useAppSelector((state) => state.listControls.sortByHeight)
 
-  const isRepositoryInjected =
-    secondParam !== undefined && "findAllByType" in secondParam;
+	const isRepositoryInjected = secondParam !== undefined && 'findAllByType' in secondParam
 
-  const filters: ListFilters = isRepositoryInjected
-    ? (thirdParam ?? {})
-    : ((secondParam as ListFilters | undefined) ?? {});
+	const filters: ListFilters = isRepositoryInjected ? (thirdParam ?? {}) : ((secondParam as ListFilters | undefined) ?? {})
 
-  const {
-    filterByName = "",
-    filterByMinHeight = 0,
-    filterByMaxHeight = 0,
-  } = filters;
+	const { filterByName = '', filterByMinHeight = 0, filterByMaxHeight = 0 } = filters
 
-  const debouncedFilterByName = useDebounce(filterByName, 300);
+	const debouncedFilterByName = useDebounce(filterByName, 300)
 
-  const injectedRepository = isRepositoryInjected
-    ? (secondParam as PokemonRepository)
-    : undefined;
+	const injectedRepository = isRepositoryInjected ? (secondParam as PokemonRepository) : undefined
 
-  const httpClient = useMemo(
-    () => new FetchHttpClient("https://pokeapi.co/api/v2/"),
-    [],
-  );
+	const httpClient = useMemo(() => new FetchHttpClient('https://pokeapi.co/api/v2/'), [])
 
-  const repositoryInstance = useMemo(() => {
-    if (injectedRepository !== undefined) {
-      return injectedRepository;
-    }
-    return new HttpPokemonRepository(httpClient, {
-      typeEndpoint: "type/",
-      pokemonEndpoint: "pokemon/",
-    });
-  }, [httpClient, injectedRepository]);
+	const repositoryInstance = useMemo(() => {
+		if (injectedRepository !== undefined) {
+			return injectedRepository
+		}
+		return new HttpPokemonRepository(httpClient, {
+			typeEndpoint: 'type/',
+			pokemonEndpoint: 'pokemon/'
+		})
+	}, [httpClient, injectedRepository])
 
-  const viewModel = useMemo(
-    () => new PokemonListViewModel(repositoryInstance),
-    [repositoryInstance],
-  );
+	const viewModel = useMemo(() => new PokemonListViewModel(repositoryInstance), [repositoryInstance])
 
-  useEffect(() => {
-    if (!selectedType) {
-      setRawList([]);
-      setIsLoading(false);
-      setIsError(false);
-      return;
-    }
+	useEffect(() => {
+		if (!selectedType) {
+			setRawList([])
+			setIsLoading(false)
+			setIsError(false)
+			return
+		}
 
-    const fetchData = async () => {
-      setIsLoading(true);
-      setIsError(false);
+		const fetchData = async () => {
+			setIsLoading(true)
+			setIsError(false)
 
-      try {
-        const result = await viewModel.loadPokemonList(selectedType);
-        setRawList(result);
-      } catch (error) {
-        console.error("Error fetching pokemon list:", error);
-        setRawList([]);
-        setIsError(true);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+			try {
+				const result = await viewModel.loadPokemonList(selectedType)
+				setRawList(result)
+			} catch (error) {
+				console.error('Error fetching pokemon list:', error)
+				setRawList([])
+				setIsError(true)
+			} finally {
+				setIsLoading(false)
+			}
+		}
 
-    fetchData();
-  }, [selectedType, viewModel]);
+		fetchData()
+	}, [selectedType, viewModel])
 
-  // Apply transformations: filter first, then sort. rawList is never mutated.
-  const pokemonList = useMemo(() => {
-    let list = rawList;
+	// Apply transformations: filter first, then sort. rawList is never mutated.
+	const pokemonList = useMemo(() => {
+		let list = rawList
 
-    if (debouncedFilterByName) {
-      list = viewModel.filterPokemonsByName(list, debouncedFilterByName);
-    }
+		if (debouncedFilterByName) {
+			list = viewModel.filterPokemonsByName(list, debouncedFilterByName)
+		}
 
-    if (filterByMinHeight > 0 || filterByMaxHeight > 0) {
-      list = viewModel.filterPokemonsByHeightRange(
-        list,
-        filterByMinHeight,
-        filterByMaxHeight,
-      );
-    }
+		if (filterByMinHeight > 0 || filterByMaxHeight > 0) {
+			list = viewModel.filterPokemonsByHeightRange(list, filterByMinHeight, filterByMaxHeight)
+		}
 
-    if (sortByHeight) {
-      list = viewModel.sortPokemonListByHeight(list);
-    }
+		if (sortByHeight) {
+			list = viewModel.sortPokemonListByHeight(list)
+		}
 
-    return list;
-  }, [
-    rawList,
-    sortByHeight,
-    debouncedFilterByName,
-    filterByMinHeight,
-    filterByMaxHeight,
-    viewModel,
-  ]);
+		return list
+	}, [rawList, sortByHeight, debouncedFilterByName, filterByMinHeight, filterByMaxHeight, viewModel])
 
-  return {
-    pokemonList,
-    isLoading,
-    isError,
-  };
+	return {
+		pokemonList,
+		isLoading,
+		isError
+	}
 }
 
-export default usePokemonList;
+export default usePokemonList

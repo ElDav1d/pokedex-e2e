@@ -1445,6 +1445,7 @@ pnpm build must pass.
 ### **Important Architectural Decision:**
 
 D3 rendering logic is a **visualization adapter** that should be framework-agnostic. We separate it from React lifecycle management so that:
+
 - D3 logic can be tested without React testing utilities
 - The same rendering function works with React, Svelte, Vue, or vanilla JS
 - Each adapter has a single responsibility
@@ -1678,17 +1679,23 @@ pnpm build must pass.
 **IMPORTANT:** PHASE 7 was simplified during implementation based on YAGNI principle.
 
 #### **What Was Originally Planned:**
+
 ```typescript
 // ❌ Original plan: Feature-specific value objects
-export class PokemonsByType { /* ... */ }
-export class PokemonByType { /* ... */ }
+export class PokemonsByType {
+	/* ... */
+}
+export class PokemonByType {
+	/* ... */
+}
 ```
 
 #### **What Was Actually Implemented:**
+
 ```typescript
 // ✅ Implemented: Shared value object
 export class PokemonReference {
-  constructor(public readonly name: string) {}
+	constructor(public readonly name: string) {}
 }
 ```
 
@@ -1705,11 +1712,13 @@ export class PokemonReference {
 ### **Consistency with Shared Layer:**
 
 Since `PokemonReference` is a generic domain concept used by multiple features, it belongs in:
+
 ```
 src/shared/domain/value-objects/PokemonReference.ts
 ```
 
 However, during the refactor of `pokemon-detail`, it was kept feature-local to maintain self-containment. If extracting to shared in the future, do so ONLY when:
+
 - Both features are stable and complete
 - The pattern is proven across 3+ features
 - No feature-specific variations exist
@@ -2443,12 +2452,12 @@ Every component is now a humble component with no direct fetch calls.
 
 ### **YAGNI Applied**
 
-| Entity/VO        | Behavior                      | Tests  |
-| ---------------- | ----------------------------- | ------ |
-| `PokemonStat`    | ❌ Data container             | ❌ NO  |
-| `PokemonDetail`  | ❌ Data container             | ❌ NO  |
-| `PokemonReference`  | ❌ Data container             | ❌ NO  |
-| `EvolutionChain` | ✅ `getEvolutionsExcluding()` | ✅ YES |
+| Entity/VO          | Behavior                      | Tests  |
+| ------------------ | ----------------------------- | ------ |
+| `PokemonStat`      | ❌ Data container             | ❌ NO  |
+| `PokemonDetail`    | ❌ Data container             | ❌ NO  |
+| `PokemonReference` | ❌ Data container             | ❌ NO  |
+| `EvolutionChain`   | ✅ `getEvolutionsExcluding()` | ✅ YES |
 
 ### **Feature Independence**
 
@@ -2514,6 +2523,7 @@ UI Component → Framework Adapter (React hook) → Library Adapter (D3 function
 ### **Example: Stats Chart Visualization**
 
 **Problem:** One hook mixing concerns
+
 ```typescript
 // ❌ BEFORE: React lifecycle + D3 logic combined
 const useStatsGraph = (ref, stats) => {
@@ -2526,36 +2536,40 @@ const useStatsGraph = (ref, stats) => {
 ```
 
 **Solution:** Separate into two adapters
+
 ```typescript
 // ✅ AFTER: Clear separation of concerns
 
 // Infrastructure Layer 1: Pure D3 adapter (framework-agnostic)
 export function renderStatsChart(svgElement, stats, config) {
-  const svg = d3.select(svgElement);
-  // D3 logic here
+	const svg = d3.select(svgElement)
+	// D3 logic here
 }
 
 // Infrastructure Layer 2: React lifecycle adapter (thin)
 const useStatsGraph = (ref, stats) => {
-  useEffect(() => {
-    if (!ref.current) return;
-    renderStatsChart(ref.current, stats, config);
-  }, [ref, stats]);
-};
+	useEffect(() => {
+		if (!ref.current) return
+		renderStatsChart(ref.current, stats, config)
+	}, [ref, stats])
+}
 ```
 
 ### **Benefits:**
 
 1. **Testability**: Test D3 logic without React testing utilities
+
    - D3 tests: Direct function calls with mock D3
    - React tests: Mock D3 adapter, verify lifecycle
 
 2. **Reusability**: Same D3 logic works across frameworks
+
    - React: `useStatsGraph` hook
    - Vue: `useStatsGraphVue.ts` hook
    - Svelte: D3 logic is unchanged
 
 3. **Clarity**: Each adapter has single responsibility
+
    - D3 adapter: "Render chart to DOM"
    - React adapter: "Manage effect lifecycle"
 

@@ -1,1 +1,1 @@
-export { PokemonListItem } from "./PokemonListItem";
+export { PokemonListItem } from './PokemonListItem'
