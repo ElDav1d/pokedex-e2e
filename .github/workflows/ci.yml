@@ -35,7 +35,7 @@ jobs:
       - name: Format check
         run: pnpm format:check
 
-      - name: Ratchet tests
+      - name: QA tests (ratchet and agent hooks)
         run: pnpm qa:test
 
       # Per-file ESLint problem counts may only go down; in CI a lowered count must be

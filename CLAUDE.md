@@ -50,7 +50,7 @@ pnpm format       # Format code with Prettier
 pnpm format:check # Check formatting without writing
 pnpm typecheck    # tsc --noEmit (faster and clearer than a full build)
 pnpm qa:eslint    # ESLint ratchet (the gate CI runs)
-pnpm qa:test      # Tests of the ratchet itself
+pnpm qa:test      # Tests of the ratchet and of the agent hooks
 ```
 
 ### ESLint ratchet
@@ -61,6 +61,14 @@ pnpm qa:test      # Tests of the ratchet itself
 - When you lower a count, `pnpm qa:eslint` rewrites the baseline: **commit `qa/eslint-baseline.json` in the same PR**, or CI fails.
 - The baseline can only go down: in a PR, CI fails if `qa/eslint-baseline.json` allows more problems for any file than the base branch's baseline.
 - Inline config comments (`eslint-disable…`) have no effect (`noInlineConfig`) and each one counts as an extra problem. Fix the code instead.
+
+### Agent hooks
+
+Two Claude Code hooks (`.claude/settings.json`, code and tests in `qa/hooks/`, details in `docs/AGENT_HOOKS.md`) run the same checks as CI, earlier:
+
+- **After every edit** of a `.ts`, `.tsx` or `.mjs` file, ESLint runs on that file and reports only the problems your edit added (compared with the file in `HEAD`). Fix them now.
+- **Before you finish**, `format:check`, `qa:eslint`, `typecheck` and `test` must pass. If one fails you are blocked and shown only the failing checks. After 3 blocked attempts you are allowed to stop and the human is warned: say plainly what fails and why.
+- Do not edit `qa/eslint-baseline.json`, the ESLint config or the tests to get past them. Fix the code. Known debt is listed in `docs/TECH_DEBT.md`; add anything you leave unpaid there.
 
 ### Installing Dependencies
 
