@@ -4,15 +4,11 @@ name: Mutation
 # It takes far longer than CI, so it lives apart from ci.yml and is not part of the PR checks.
 on:
   workflow_dispatch:
-  # TEMPORARY, only while the baseline is measured: workflow_dispatch cannot be started from a
-  # branch until this file is on main. Remove this trigger before opening the PR.
-  push:
-    branches: [test/stryker-baseline]
 
 permissions:
   contents: read
 
-# A second push while a run is going would double the billed minutes
+# A second dispatch on the same ref while a run is going would double the billed minutes
 concurrency:
   group: mutation-${{ github.ref }}
   cancel-in-progress: true
