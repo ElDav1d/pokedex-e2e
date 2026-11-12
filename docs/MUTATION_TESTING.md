@@ -6,7 +6,7 @@ It exists for one job: the next migration moves the tests to MSW and does not to
 
 ## What is mutated
 
-`stryker.config.mjs` mutates `src/**/*.{ts,tsx}` (107 files, 63 of them produce mutants) and excludes, one by one: `__tests__/**`, `*.{test,spec}.{ts,tsx}`, `mocks.ts`, `setupTests.ts`, `*.d.ts` and `src/features/pokemon-list/domain/smokeTest.ts` (a hand-run script that nothing imports). The runner is Vitest with `coverageAnalysis: "perTest"`: each mutant runs only the tests that cover it.
+`stryker.config.mjs` mutates `src/**/*.{ts,tsx}` (107 files, 63 of them produce mutants) and excludes, one by one: `__tests__/**`, `*.{test,spec}.{ts,tsx}`, `mocks.ts`, `setupTests.ts`, `src/mocks/**` (MSW, none yet), `*.d.ts` and `src/features/pokemon-list/domain/smokeTest.ts` (a hand-run script that nothing imports). The runner is Vitest with `coverageAnalysis: "perTest"`: each mutant runs only the tests that cover it.
 
 ## What each figure counts
 
@@ -26,6 +26,7 @@ Coverage and score measure different things. Coverage says which lines run durin
 - **The baseline and any check against it are measured in CI**, in the `Mutation` workflow (`.github/workflows/mutation.yml`, manual: Actions → Mutation → Run workflow). It runs two identical jobs on two runners.
 - `pnpm qa:mutation` runs it locally and is useful to look at survivors (`reports/mutation/mutation.html`), but **a local run is not comparable with the baseline**: see "Why CI" below.
 - `node qa/mutation-compare.mjs compare <base> <current>` compares two reports, or a report with `qa/mutation-baseline.json`, mutant by mutant. Two things fail (exit 1): a mutant that was `Killed` or `Timeout` and is now `Survived` or `NoCoverage`, and a mutant that appears or disappears. The second one means the production code changed since the baseline was measured (`baseline is stale: production code changed since <commit>, measure it again`): positions shift with the code, so a real regression would otherwise look like one removed and one added mutant, only a warning. Any other change (an improvement, `Killed` ↔ `Timeout`, an error status) is a warning. A mutant is identified by file, position, mutator and replacement, not by Stryker's `id`, which shifts with the code.
+- `node qa/mutation-compare.mjs settings <baseline> --concurrency <n>` checks that `stryker.config.mjs` and the concurrency are the ones the baseline recorded.
 - `node qa/mutation-compare.mjs baseline <report> <out> --meta <json>` writes a baseline: the summary per file and the state of every mutant.
 
 ## Baseline (2026-11-12)
@@ -69,6 +70,8 @@ Two runs on the M1 laptop (8 cores, 7 workers) did not agree with each other: 76
 
 Stryker's timeout for a mutant is the net time of its tests times `timeoutFactor`, plus `timeoutMS`. The defaults (1.5 and 5000) turned about 90 mutants into timeouts on a busy laptop; `timeoutFactor: 3` and `timeoutMS: 15000` give 0 timeouts in both CI runs. There are no loop statements (`while`, `for`, `do`) in `useVirtualGridList.ts` nor in `VirtualGridCalculator.ts`, so the timeouts seen locally were load, not infinite loops. A timeout counts as detected, so a wider margin only costs time on a mutant that really loops.
 
-## Not done yet
+## The check on the migration PRs
 
-The check itself is not wired anywhere: it is not in `ci.yml`, not in the Stop gate and not per PR. See `docs/TECH_DEBT.md`.
+`mutation.yml` runs on every PR from a `test/msw-*` branch: the settings check, one Stryker job, and `compare` against `qa/mutation-baseline.json`. The detail, and why the baseline, `stryker.config.mjs` and the workflows cannot change in those PRs, is in `docs/MIGRATION_GUARDS.md`.
+
+It is not in `ci.yml`, in the Stop gate or in any other PR. A full run is about 48 billed minutes per push (M6 in `docs/TECH_DEBT.md`).

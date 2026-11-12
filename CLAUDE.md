@@ -67,6 +67,10 @@ Stryker is the oracle of the MSW test migration: that migration does not touch p
 - The baseline can only go down: in a PR, CI fails if `qa/eslint-baseline.json` allows more problems for any file than the base branch's baseline.
 - Inline config comments (`eslint-disable…`) have no effect (`noInlineConfig`) and each one counts as an extra problem. Fix the code instead.
 
+### MSW migration PRs
+
+PRs from a branch named `test/msw-*` get two extra checks: `qa/test-guard.mjs` in CI and the Mutation workflow, one job (about 48 min), compared with `qa/mutation-baseline.json`. In those PRs only test files, MSW files (`src/mocks/**`), `package.json` dependencies, the lockfile and `qa/eslint-baseline.json` may change; no `.skip`/`.only`/`.todo`; the number of `expect` calls per test file may not drop. Never touch `qa/mutation-baseline.json`, `stryker.config.mjs`, `qa/mutation-compare.mjs`, `qa/test-guard.mjs` or the workflows there. Details in `docs/MIGRATION_GUARDS.md`.
+
 ### Agent hooks
 
 Two Claude Code hooks (`.claude/settings.json`, code and tests in `qa/hooks/`, details in `docs/AGENT_HOOKS.md`) run the same checks as CI, earlier:
