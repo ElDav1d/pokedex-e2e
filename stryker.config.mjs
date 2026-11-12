@@ -17,6 +17,9 @@ export default {
 		// Mocks and setups outside __tests__/ (today only src/setupTests.ts)
 		'!src/**/mocks.ts',
 		'!src/**/setupTests.ts',
+		// MSW handlers and server of the test migration (none yet). Listed in qa/test-guard.mjs: what a migration PR may add
+		// must not be mutated, or it would move the oracle. qa/test-guard.test.mjs checks that both lists agree.
+		'!src/mocks/**',
 		// Type declarations (src/test-globals.d.ts, src/vite-env.d.ts)
 		'!src/**/*.d.ts',
 		// Hand-run smoke script with a fake repository, imported by nothing
