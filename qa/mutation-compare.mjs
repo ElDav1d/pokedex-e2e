@@ -1,0 +1,136 @@
+// Mutation oracle: compares two Stryker reports (or a report with a committed baseline), mutant by mutant.
+//
+// - A mutant is identified by file, position, mutator and replacement. Stryker's own `id` is a
+//   sequence number that shifts when the code changes, so it is not used.
+// - A mutant that was detected (Killed, Timeout) and no longer is (Survived, NoCoverage) is a failure.
+// - Any other change (an improvement, Killed ↔ Timeout, an error status, a mutant that appears or
+//   disappears) is a warning: it is reported and does not fail.
+//
+// Usage:
+//   node qa/mutation-compare.mjs compare <base> <current>          exit 1 on failures
+//   node qa/mutation-compare.mjs baseline <report> <out> [--meta <json>]
+// <base> and <current> are Stryker mutation.json reports or baselines written by `baseline`.
+import { readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+export const DETECTED = new Set(['Killed', 'Timeout'])
+export const UNDETECTED = new Set(['Survived', 'NoCoverage'])
+
+const COUNTER = { Killed: 'killed', Timeout: 'timeout', Survived: 'survived', NoCoverage: 'noCoverage', CompileError: 'errors', RuntimeError: 'errors', Ignored: 'ignored' }
+
+/** Identity of a mutant inside its file. */
+export function positionKey(mutant) {
+	const { start, end } = mutant.location
+	return `${start.line}:${start.column}-${end.line}:${end.column} ${mutant.mutatorName} ${JSON.stringify(mutant.replacement ?? null)}`
+}
+
+function statusOf(mutant) {
+	if (!(mutant.status in COUNTER)) throw new Error(`Unexpected mutant status "${mutant.status}" (is the report complete?)`)
+	return mutant.status
+}
+
+/** { file: { positionKey: status } } from a Stryker report or from a baseline. */
+export function mutantStates(source) {
+	if (source.files && !source.mutants) {
+		const states = {}
+		for (const [file, { mutants }] of Object.entries(source.files)) {
+			states[file] = {}
+			for (const mutant of mutants) {
+				const key = positionKey(mutant)
+				if (key in states[file]) throw new Error(`${file}: two mutants share the identity "${key}", they cannot be told apart`)
+				states[file][key] = statusOf(mutant)
+			}
+		}
+		return states
+	}
+	if (source.mutants) return source.mutants
+	throw new Error('Not a Stryker report nor a mutation baseline')
+}
+
+const blank = () => ({ killed: 0, timeout: 0, survived: 0, noCoverage: 0, errors: 0, ignored: 0 })
+
+/** Mutation score as Stryker computes it: timeouts count as detected, errors and ignored do not count. */
+export function score(counts) {
+	const valid = counts.killed + counts.timeout + counts.survived + counts.noCoverage
+	return valid === 0 ? null : Math.round(((counts.killed + counts.timeout) / valid) * 10000) / 100
+}
+
+/** Counts and score per file (only files with mutants) and for all of them. */
+export function summarize(states) {
+	const files = {}
+	const all = blank()
+	for (const file of Object.keys(states).sort()) {
+		const counts = blank()
+		for (const status of Object.values(states[file])) {
+			counts[COUNTER[status]]++
+			all[COUNTER[status]]++
+		}
+		const mutants = Object.values(counts).reduce((sum, n) => sum + n, 0)
+		if (mutants > 0) files[file] = { score: score(counts), mutants, ...counts }
+	}
+	const mutants = Object.values(all).reduce((sum, n) => sum + n, 0)
+	return { total: { score: score(all), mutants, ...all }, files }
+}
+
+/** What gets committed: who measured it, the summary, and the state of every mutant. */
+export function buildBaseline(report, meta = {}) {
+	const states = mutantStates(report)
+	const sorted = Object.fromEntries(
+		Object.keys(states)
+			.sort()
+			.map((file) => [file, states[file]])
+	)
+	return { meta, ...summarize(sorted), mutants: sorted }
+}
+
+export function compareStates(base, current) {
+	const failures = []
+	const warnings = []
+	for (const file of [...new Set([...Object.keys(base), ...Object.keys(current)])].sort()) {
+		const before = base[file] ?? {}
+		const after = current[file] ?? {}
+		for (const key of [...new Set([...Object.keys(before), ...Object.keys(after)])].sort()) {
+			const from = before[key] ?? null
+			const to = after[key] ?? null
+			if (from === to) continue
+			const change = { file, mutant: key, from, to }
+			if (DETECTED.has(from) && UNDETECTED.has(to)) failures.push(change)
+			else warnings.push(change)
+		}
+	}
+	return { ok: failures.length === 0, identical: failures.length === 0 && warnings.length === 0, failures, warnings }
+}
+
+export const describeChange = ({ file, mutant, from, to }) => `${file} ${mutant}: ${from ?? 'absent'} → ${to ?? 'absent'}`
+
+function parseArgs(argv) {
+	const [command, ...rest] = argv
+	const metaAt = rest.indexOf('--meta')
+	const meta = metaAt === -1 ? {} : JSON.parse(rest[metaAt + 1])
+	const positional = metaAt === -1 ? rest : rest.filter((_, index) => index !== metaAt && index !== metaAt + 1)
+	return { command, positional, meta }
+}
+
+const read = (file) => JSON.parse(readFileSync(file, 'utf8'))
+
+function main() {
+	const { command, positional, meta } = parseArgs(process.argv.slice(2))
+	if (command === 'compare' && positional.length === 2) {
+		const result = compareStates(mutantStates(read(positional[0])), mutantStates(read(positional[1])))
+		for (const change of result.failures) console.error(`✗ ${describeChange(change)}`)
+		for (const change of result.warnings) console.log(`! ${describeChange(change)}`)
+		console.log(`Mutation compare: ${result.identical ? 'identical' : `${result.failures.length} failures, ${result.warnings.length} warnings`}`)
+		process.exit(result.ok ? 0 : 1)
+	}
+	if (command === 'baseline' && positional.length === 2) {
+		const baseline = buildBaseline(read(positional[0]), meta)
+		writeFileSync(positional[1], JSON.stringify(baseline, null, '\t') + '\n')
+		console.log(`Baseline: ${baseline.total.mutants} mutants, score ${baseline.total.score}% → ${positional[1]}`)
+		return
+	}
+	console.error('Usage: mutation-compare.mjs compare <base> <current> | baseline <report> <out> [--meta <json>]')
+	process.exit(2)
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()
