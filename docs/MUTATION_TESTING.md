@@ -1,0 +1,74 @@
+# Mutation testing: the oracle of the MSW migration
+
+Stryker changes the production code one small step at a time (a `<` becomes `<=`, a condition becomes `true`, a function body is emptied) and runs the tests against each change, a **mutant**. A mutant is detected when some test fails. The score is the share of mutants that tests detect.
+
+It exists for one job: the next migration moves the tests to MSW and does not touch production code, so the mutants are the same before and after. If a mutant that was detected stops being detected, the migration lost a check. The per-file score cannot go down; the state of each mutant is what is compared.
+
+## What is mutated
+
+`stryker.config.mjs` mutates `src/**/*.{ts,tsx}` (107 files, 63 of them produce mutants) and excludes, one by one: `__tests__/**`, `*.{test,spec}.{ts,tsx}`, `mocks.ts`, `setupTests.ts`, `*.d.ts` and `src/features/pokemon-list/domain/smokeTest.ts` (a hand-run script that nothing imports). The runner is Vitest with `coverageAnalysis: "perTest"`: each mutant runs only the tests that cover it.
+
+## What each figure counts
+
+| Figure       | Meaning                                                                       | In the score |
+| ------------ | ----------------------------------------------------------------------------- | ------------ |
+| `killed`     | A test failed.                                                                | detected     |
+| `timeout`    | The tests did not finish in time (an infinite loop, for example).             | detected     |
+| `survived`   | The tests ran and all passed.                                                 | not detected |
+| `noCoverage` | No test runs that code.                                                       | not detected |
+| `errors`     | The mutant does not compile or crashes at start. It says nothing about tests. | left out     |
+| score        | (killed + timeout) / (killed + timeout + survived + noCoverage)               |              |
+
+Coverage and score measure different things. Coverage says which lines run during the tests (87.37 % of lines). The score says which changes make a test fail (74.62 %). A line that runs but is not asserted on is covered, and its mutant survives: 193 of the 215 undetected mutants are in covered code.
+
+## How to run it
+
+- **The baseline and any check against it are measured in CI**, in the `Mutation` workflow (`.github/workflows/mutation.yml`, manual: Actions → Mutation → Run workflow). It runs two identical jobs on two runners.
+- `pnpm qa:mutation` runs it locally and is useful to look at survivors (`reports/mutation/mutation.html`), but **a local run is not comparable with the baseline**: see "Why CI" below.
+- `node qa/mutation-compare.mjs compare <base> <current>` compares two reports, or a report with `qa/mutation-baseline.json`, mutant by mutant. A mutant that was `Killed` or `Timeout` and is now `Survived` or `NoCoverage` fails (exit 1); any other change is a warning. A mutant is identified by file, position, mutator and replacement, not by Stryker's `id`, which shifts with the code.
+- `node qa/mutation-compare.mjs baseline <report> <out> --meta <json>` writes a baseline: the summary per file and the state of every mutant.
+
+## Baseline (2026-11-12)
+
+Run 43178534006 of the `Mutation` workflow, commit `3b29e48`. The two jobs gave **identical reports, mutant by mutant**, on different CPUs.
+
+| Total    | Mutants | Killed | Timeout | Survived | No coverage | Errors | Score   |
+| -------- | ------- | ------ | ------- | -------- | ----------- | ------ | ------- |
+| 63 files | 856     | 632    | 0       | 193      | 22          | 9      | 74.62 % |
+
+Worst files (27 of the 63 are at 100 %):
+
+| File                                                                 | Score   | Mutants | Survived | No coverage |
+| -------------------------------------------------------------------- | ------- | ------- | -------- | ----------- |
+| `src/App.tsx`                                                        | 0 %     | 4       | 0        | 4           |
+| `src/main.tsx`                                                       | 0 %     | 1       | 0        | 1           |
+| `src/ui/SelectButton.tsx`                                            | 33.33 % | 3       | 2        | 0           |
+| `src/shared/infrastructure/react/hooks/useVirtualGridList.ts`        | 37.5 %  | 48      | 28       | 2           |
+| `src/features/pokemon-list/ui/PokemonListGrid.tsx`                   | 40 %    | 10      | 6        | 0           |
+| `src/shared/infrastructure/redux/store.ts`                           | 40 %    | 7       | 3        | 0           |
+| `src/lib/constants.ts`                                               | 50 %    | 8       | 4        | 0           |
+| `src/features/pokemon-list/application/mappers/PokemonListMapper.ts` | 50 %    | 12      | 2        | 4           |
+
+### Runner and cost
+
+| Item                | Value                                                                             |
+| ------------------- | --------------------------------------------------------------------------------- |
+| Runner              | `ubuntu-latest`, image `ubuntu26 20261101.186.1`, 2 vCPU, 7,931 MB                |
+| CPU                 | job 1 AMD EPYC 9V74, job 2 Intel Xeon Platinum 8370C                              |
+| Versions            | Node 22.23.4, pnpm 10.6.5, Stryker 10.1.1, Vitest 3.2.4                           |
+| Stryker             | `perTest`, `concurrency` 2, `timeoutFactor` 3, `timeoutMS` 15000                  |
+| Initial test run    | 48 s (job 1) and 54 s (job 2), 240 tests                                          |
+| Duration of Stryker | 41 min 4 s (job 1) and 46 min 40 s (job 2)                                        |
+| Actions minutes     | about 90 (jobs of 41 min 21 s and 47 min 1 s, billed rounded up per job: 42 + 48) |
+
+### Why CI
+
+Two runs on the M1 laptop (8 cores, 7 workers) did not agree with each other: 76.15 % and 82.17 %, with 92 of the 856 mutants changing state, and neither agrees with CI. Against the first local run, 13 mutants that were `Killed` or `Timeout` there survive in CI, almost all in `useVirtualGridList.ts`. The likely cause (not verified) is load: a test that goes over Vitest's 5 s limit fails and kills a mutant that no assertion detects, and one test did hit that limit on the loaded laptop. The CI result, in contrast, is stable between two machines, and it is the environment where the check will run.
+
+### Timeouts
+
+Stryker's timeout for a mutant is the net time of its tests times `timeoutFactor`, plus `timeoutMS`. The defaults (1.5 and 5000) turned about 90 mutants into timeouts on a busy laptop; `timeoutFactor: 3` and `timeoutMS: 15000` give 0 timeouts in both CI runs. There are no loop statements (`while`, `for`, `do`) in `useVirtualGridList.ts` nor in `VirtualGridCalculator.ts`, so the timeouts seen locally were load, not infinite loops. A timeout counts as detected, so a wider margin only costs time on a mutant that really loops.
+
+## Not done yet
+
+The check itself is not wired anywhere: it is not in `ci.yml`, not in the Stop gate and not per PR. See `docs/TECH_DEBT.md`.

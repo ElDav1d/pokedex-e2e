@@ -50,8 +50,13 @@ pnpm format       # Format code with Prettier
 pnpm format:check # Check formatting without writing
 pnpm typecheck    # tsc --noEmit (faster and clearer than a full build)
 pnpm qa:eslint    # ESLint ratchet (the gate CI runs)
-pnpm qa:test      # Tests of the ratchet and of the agent hooks
+pnpm qa:test      # Tests of the ratchet, of the agent hooks and of the mutation comparator
+pnpm qa:mutation  # Stryker mutation testing (about 45 min on 2 vCPU). Locally only to look at survivors
 ```
+
+### Mutation testing
+
+Stryker is the oracle of the MSW test migration: that migration does not touch production code, so the mutants are the same before and after and the state of each one may not get worse. **Its baseline is measured in CI** (`Mutation` workflow, manual) and stored in `qa/mutation-baseline.json`; a local run is not comparable with it. It is not part of `ci.yml`, of the Stop gate or of `pnpm test`. Compare reports with `node qa/mutation-compare.mjs compare <base> <current>`: a mutant going from `Killed` or `Timeout` to `Survived` or `NoCoverage` fails. Details in `docs/MUTATION_TESTING.md`.
 
 ### ESLint ratchet
 
