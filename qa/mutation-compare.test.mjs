@@ -1,6 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildBaseline, compareStates, mutantStates, positionKey, score, settingsMismatches, staleMessage, summarize } from './mutation-compare.mjs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { buildBaseline, changedProduction, staleReport, compareStates, mutantStates, positionKey, score, settingsMismatches, staleMessage, summarize } from './mutation-compare.mjs'
 
 const at = (line, column) => ({ line, column })
 const mutant = (status, { id = '0', line = 1, column = 0, mutatorName = 'ConditionalExpression', replacement = 'true' } = {}) => ({
@@ -164,4 +169,41 @@ test('settingsMismatches names each setting that differs, including the concurre
 
 test('settingsMismatches fails when the baseline recorded nothing', () => {
 	assert.equal(settingsMismatches(undefined, { coverageAnalysis: 'perTest', timeoutFactor: 3, timeoutMS: 15000 }, 2).length, 4)
+})
+
+test('changedProduction keeps the files Stryker mutates and drops tests, mocks and the rest', () => {
+	const mutate = ['src/**/*.{ts,tsx}', '!src/**/__tests__/**', '!src/mocks/**']
+	const changed = ['src/a/Thing.tsx', 'src/a/__tests__/Thing.test.tsx', 'src/mocks/handlers.ts', 'package.json', 'docs/X.md', 'src/b.ts']
+	assert.deepEqual(changedProduction(changed, mutate), ['src/a/Thing.tsx', 'src/b.ts'])
+})
+
+test('staleReport starts with the stale message and lists each file', () => {
+	assert.deepEqual(staleReport('abc123', ['src/a.ts']), ['✗ baseline is stale: production code changed since abc123, measure it again', '✗ src/a.ts'])
+})
+
+test('stale exits 1 with the message when production code changed since the baseline commit, and 0 when only tests did', () => {
+	const script = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'mutation-compare.mjs')
+	const repo = mkdtempSync(path.join(os.tmpdir(), 'stale-'))
+	const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: repo, encoding: 'utf8' })
+	try {
+		mkdirSync(path.join(repo, 'src/__tests__'), { recursive: true })
+		writeFileSync(path.join(repo, 'src/a.ts'), 'export const a = 1\n')
+		git('init', '-q', '-b', 'main')
+		git('add', '.')
+		git('commit', '-q', '-m', 'measured')
+		const commit = git('rev-parse', 'HEAD').trim()
+		writeFileSync(path.join(repo, 'baseline.json'), JSON.stringify({ meta: { commit }, mutants: {} }))
+		writeFileSync(path.join(repo, 'src/__tests__/a.test.ts'), "it('x', () => {})\n")
+		git('add', '.')
+		git('commit', '-q', '-m', 'tests only')
+		assert.equal(spawnSync('node', [script, 'stale', 'baseline.json'], { cwd: repo, encoding: 'utf8' }).status, 0)
+
+		writeFileSync(path.join(repo, 'src/a.ts'), 'export const a = 2\n')
+		git('commit', '-q', '-am', 'production')
+		const result = spawnSync('node', [script, 'stale', 'baseline.json'], { cwd: repo, encoding: 'utf8' })
+		assert.equal(result.status, 1)
+		assert.deepEqual(result.stderr.trim().split('\n'), [`✗ baseline is stale: production code changed since ${commit}, measure it again`, '✗ src/a.ts'])
+	} finally {
+		rmSync(repo, { recursive: true, force: true })
+	}
 })

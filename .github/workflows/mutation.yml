@@ -57,6 +57,14 @@ jobs:
           echo "node $(node -v), pnpm $(pnpm -v)"
           echo "stryker concurrency: $STRYKER_CONCURRENCY"
 
+      # Fails in seconds, not after 45 minutes, if production code changed since the baseline was measured: positions
+      # shift and `compare` would end in "baseline is stale" anyway. The measured commit is fetched alone (depth 1).
+      - name: Baseline is not stale
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin "$(node -p "require('./qa/mutation-baseline.json').meta.commit")"
+          node qa/mutation-compare.mjs stale qa/mutation-baseline.json
+
       # Fails in seconds, not after 45 minutes: the timeouts and the concurrency decide which mutants die, so they must be
       # the ones the baseline was measured with. A dispatch is allowed to change them (it measures the baseline again).
       - name: Settings are the baseline's

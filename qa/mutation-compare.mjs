@@ -11,11 +11,14 @@
 // Usage:
 //   node qa/mutation-compare.mjs compare <base> <current>          exit 1 on failures
 //   node qa/mutation-compare.mjs baseline <report> <out> [--meta <json>]
+//   node qa/mutation-compare.mjs stale <baseline>                        exit 1 if production code changed since meta.commit
 //   node qa/mutation-compare.mjs settings <baseline> --concurrency <n>   exit 1 if Stryker would run with other settings
 // <base> and <current> are Stryker mutation.json reports or baselines written by `baseline`.
+import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isMutated } from './test-guard.mjs'
 
 export const DETECTED = new Set(['Killed', 'Timeout'])
 export const UNDETECTED = new Set(['Survived', 'NoCoverage'])
@@ -115,6 +118,12 @@ export const staleMessage = (commit) => `baseline is stale: production code chan
 
 export const describeChange = ({ file, mutant, from, to }) => `${file} ${mutant}: ${from ?? 'absent'} → ${to ?? 'absent'}`
 
+/** Of the files git reports as changed, those Stryker mutates (the `mutate` list of stryker.config.mjs). */
+export const changedProduction = (changedFiles, mutate) => changedFiles.filter((file) => isMutated(file, mutate)).sort()
+
+/** The same message `compare` gives for a stale baseline, and the files that make it so. */
+export const staleReport = (commit, files) => [`✗ ${staleMessage(commit)}`, ...files.map((file) => `✗ ${file}`)]
+
 /** The settings that change which mutants die, as the baseline measured them. Differences, one line each. */
 export function settingsMismatches(measured, config, concurrency) {
 	const now = { coverageAnalysis: config.coverageAnalysis, concurrency, timeoutFactor: config.timeoutFactor, timeoutMS: config.timeoutMS }
@@ -158,7 +167,21 @@ async function main() {
 		console.log(`Stryker settings: ${mismatches.length === 0 ? 'same as the baseline' : `${mismatches.length} differ from the baseline`}`)
 		process.exit(mismatches.length === 0 ? 0 : 1)
 	}
-	console.error('Usage: mutation-compare.mjs compare <base> <current> | baseline <report> <out> [--meta <json>] | settings <baseline> --concurrency <n>')
+	if (command === 'stale' && positional.length === 1) {
+		const commit = read(positional[0]).meta?.commit
+		if (!commit) {
+			console.error('✗ the baseline has no meta.commit to compare with')
+			process.exit(1)
+		}
+		const { default: config } = await import('../stryker.config.mjs')
+		// --no-renames: both the old and the new path of a moved file count
+		const changed = execFileSync('git', ['diff', '--name-only', '--no-renames', commit, 'HEAD'], { encoding: 'utf8' }).split('\n').filter(Boolean)
+		const files = changedProduction(changed, config.mutate)
+		for (const line of staleReport(commit, files).slice(files.length === 0 ? 1 : 0)) console.error(line)
+		console.log(`Baseline: ${files.length === 0 ? 'no production code changed since it was measured' : `${files.length} production files changed since it was measured`}`)
+		process.exit(files.length === 0 ? 0 : 1)
+	}
+	console.error('Usage: mutation-compare.mjs compare <base> <current> | baseline <report> <out> [--meta <json>] | settings <baseline> --concurrency <n> | stale <baseline>')
 	process.exit(2)
 }
 
