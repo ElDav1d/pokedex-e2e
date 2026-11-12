@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildBaseline, compareStates, mutantStates, positionKey, score, summarize } from './mutation-compare.mjs'
+import { buildBaseline, compareStates, mutantStates, positionKey, score, staleMessage, summarize } from './mutation-compare.mjs'
 
 const at = (line, column) => ({ line, column })
 const mutant = (status, { id = '0', line = 1, column = 0, mutatorName = 'ConditionalExpression', replacement = 'true' } = {}) => ({
@@ -36,7 +36,7 @@ test('a file that is neither a report nor a baseline is rejected', () => {
 
 test('identical states are identical and ok', () => {
 	const states = mutantStates(report({ 'a.ts': [mutant('Killed'), mutant('Survived', { line: 2 })] }))
-	assert.deepEqual(compareStates(states, states), { ok: true, identical: true, failures: [], warnings: [] })
+	assert.deepEqual(compareStates(states, states), { ok: true, identical: true, stale: false, failures: [], warnings: [] })
 })
 
 test('Killed, Timeout becoming Survived, NoCoverage is a failure', () => {
@@ -80,20 +80,45 @@ test('a detected mutant that ends in an error status is a warning, not a failure
 	assert.equal(result.warnings.length, 1)
 })
 
-test('a mutant that appears or disappears is a warning', () => {
+test('a mutant that appears or disappears is a failure and marks the baseline as stale', () => {
 	const one = mutantStates(report({ 'a.ts': [mutant('Killed')] }))
 	const two = mutantStates(report({ 'a.ts': [mutant('Killed'), mutant('Survived', { line: 9 })] }))
 	const added = compareStates(one, two)
 	const removed = compareStates(two, one)
-	assert.equal(added.ok && removed.ok, true)
-	assert.deepEqual([added.warnings[0].from, added.warnings[0].to], [null, 'Survived'])
-	assert.deepEqual([removed.warnings[0].from, removed.warnings[0].to], ['Survived', null])
+	assert.equal(added.ok || removed.ok, false)
+	assert.equal(added.stale && removed.stale, true)
+	assert.deepEqual([added.failures[0].from, added.failures[0].to], [null, 'Survived'])
+	assert.deepEqual([removed.failures[0].from, removed.failures[0].to], ['Survived', null])
 })
 
-test('a whole file that appears or disappears is compared too', () => {
+test('a code change that shifts a mutant is stale even when its status got worse', () => {
+	// The same mutant moved from line 1 to line 2 and now survives: an added and a removed mutant, not a Killed → Survived
+	const before = mutantStates(report({ 'a.ts': [mutant('Killed', { line: 1 })] }))
+	const after = mutantStates(report({ 'a.ts': [mutant('Survived', { line: 2 })] }))
+	const result = compareStates(before, after)
+	assert.equal(result.ok, false)
+	assert.equal(result.stale, true)
+})
+
+test('a plain status regression is not stale', () => {
+	const result = compareStates(mutantStates(report({ 'a.ts': [mutant('Killed')] })), mutantStates(report({ 'a.ts': [mutant('Survived')] })))
+	assert.equal(result.ok, false)
+	assert.equal(result.stale, false)
+})
+
+test('the stale message names the commit the baseline was measured on', () => {
+	assert.equal(staleMessage('3b29e48'), 'baseline is stale: production code changed since 3b29e48, measure it again')
+})
+
+test('the stale message still reads well when the base has no commit', () => {
+	assert.equal(staleMessage(undefined), 'baseline is stale: production code changed since the base was measured, measure it again')
+})
+
+test('a whole file that appears or disappears is a failure, one per mutant', () => {
 	const result = compareStates(mutantStates(report({ 'a.ts': [mutant('Killed')] })), mutantStates(report({ 'b.ts': [mutant('Killed')] })))
+	assert.equal(result.ok, false)
 	assert.deepEqual(
-		result.warnings.map((change) => change.file),
+		result.failures.map((change) => change.file),
 		['a.ts', 'b.ts']
 	)
 })

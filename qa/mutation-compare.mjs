@@ -3,8 +3,10 @@
 // - A mutant is identified by file, position, mutator and replacement. Stryker's own `id` is a
 //   sequence number that shifts when the code changes, so it is not used.
 // - A mutant that was detected (Killed, Timeout) and no longer is (Survived, NoCoverage) is a failure.
-// - Any other change (an improvement, Killed ↔ Timeout, an error status, a mutant that appears or
-//   disappears) is a warning: it is reported and does not fail.
+// - A mutant that appears or disappears is a failure too: the production code changed since the base
+//   was measured, positions shift, and real regressions would be hidden. Measure the baseline again.
+// - Any other change (an improvement, Killed ↔ Timeout, an error status) is a warning: it is reported
+//   and does not fail.
 //
 // Usage:
 //   node qa/mutation-compare.mjs compare <base> <current>          exit 1 on failures
@@ -87,6 +89,7 @@ export function buildBaseline(report, meta = {}) {
 export function compareStates(base, current) {
 	const failures = []
 	const warnings = []
+	let stale = false
 	for (const file of [...new Set([...Object.keys(base), ...Object.keys(current)])].sort()) {
 		const before = base[file] ?? {}
 		const after = current[file] ?? {}
@@ -95,12 +98,19 @@ export function compareStates(base, current) {
 			const to = after[key] ?? null
 			if (from === to) continue
 			const change = { file, mutant: key, from, to }
-			if (DETECTED.has(from) && UNDETECTED.has(to)) failures.push(change)
+			// A mutant that appears or disappears means the production code moved: positions shift, so real
+			// regressions would be read as an added and a removed mutant. Fail instead of guessing.
+			if (from === null || to === null) {
+				stale = true
+				failures.push(change)
+			} else if (DETECTED.has(from) && UNDETECTED.has(to)) failures.push(change)
 			else warnings.push(change)
 		}
 	}
-	return { ok: failures.length === 0, identical: failures.length === 0 && warnings.length === 0, failures, warnings }
+	return { ok: failures.length === 0, identical: failures.length === 0 && warnings.length === 0, stale, failures, warnings }
 }
+
+export const staleMessage = (commit) => `baseline is stale: production code changed since ${commit ?? 'the base was measured'}, measure it again`
 
 export const describeChange = ({ file, mutant, from, to }) => `${file} ${mutant}: ${from ?? 'absent'} → ${to ?? 'absent'}`
 
@@ -117,7 +127,9 @@ const read = (file) => JSON.parse(readFileSync(file, 'utf8'))
 function main() {
 	const { command, positional, meta } = parseArgs(process.argv.slice(2))
 	if (command === 'compare' && positional.length === 2) {
-		const result = compareStates(mutantStates(read(positional[0])), mutantStates(read(positional[1])))
+		const base = read(positional[0])
+		const result = compareStates(mutantStates(base), mutantStates(read(positional[1])))
+		if (result.stale) console.error(`✗ ${staleMessage(base.meta?.commit)}`)
 		for (const change of result.failures) console.error(`✗ ${describeChange(change)}`)
 		for (const change of result.warnings) console.log(`! ${describeChange(change)}`)
 		console.log(`Mutation compare: ${result.identical ? 'identical' : `${result.failures.length} failures, ${result.warnings.length} warnings`}`)
