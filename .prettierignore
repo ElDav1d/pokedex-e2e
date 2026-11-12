@@ -3,3 +3,5 @@ pnpm-lock.yaml
 .claude/
 # Written by qa/eslint-ratchet.mjs
 qa/eslint-baseline.json
+# Written by qa/mutation-compare.mjs baseline (measured in CI, see docs/MUTATION_TESTING.md)
+qa/mutation-baseline.json
