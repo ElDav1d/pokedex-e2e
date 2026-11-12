@@ -53,8 +53,9 @@ jobs:
       - name: Stryker
         run: |
           start=$(date +%s)
-          pnpm qa:mutation --concurrency "$STRYKER_CONCURRENCY" --reporters clear-text,dots,json
-          status=$?
+          # The step runs with bash -e: without `||` a failing Stryker would end it before the duration is printed
+          status=0
+          pnpm qa:mutation --concurrency "$STRYKER_CONCURRENCY" --reporters clear-text,dots,json || status=$?
           seconds=$(( $(date +%s) - start ))
           echo "Stryker took $((seconds / 60)) min $((seconds % 60)) s (exit $status)" | tee -a "$GITHUB_STEP_SUMMARY"
           exit $status
