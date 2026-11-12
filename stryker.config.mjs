@@ -23,7 +23,7 @@ export default {
 		'!src/features/pokemon-list/domain/smokeTest.ts'
 	],
 	// A mutant times out after (net time of its tests × timeoutFactor) + timeoutMS (+ Stryker's overhead). Timeouts count as
-	// detected (they are the infinite loops of the virtual scroll), so they must not depend on how loaded the machine is.
+	// detected (a mutant can make a hook loop on renders, for example), so they must not depend on how loaded the machine is.
 	// Measured on the M1: the net time of the same 240 tests went from 8.1 s to 19.4 s between two runs (2.4×), and a run
 	// with a busy machine turned 90 mutants into timeouts. The defaults (1.5 and 5000) leave no room for that; a real infinite
 	// loop pays the margin once, so a wide one is cheap.
