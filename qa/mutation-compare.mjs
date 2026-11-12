@@ -11,6 +11,7 @@
 // Usage:
 //   node qa/mutation-compare.mjs compare <base> <current>          exit 1 on failures
 //   node qa/mutation-compare.mjs baseline <report> <out> [--meta <json>]
+//   node qa/mutation-compare.mjs settings <baseline> --concurrency <n>   exit 1 if Stryker would run with other settings
 // <base> and <current> are Stryker mutation.json reports or baselines written by `baseline`.
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -114,6 +115,14 @@ export const staleMessage = (commit) => `baseline is stale: production code chan
 
 export const describeChange = ({ file, mutant, from, to }) => `${file} ${mutant}: ${from ?? 'absent'} → ${to ?? 'absent'}`
 
+/** The settings that change which mutants die, as the baseline measured them. Differences, one line each. */
+export function settingsMismatches(measured, config, concurrency) {
+	const now = { coverageAnalysis: config.coverageAnalysis, concurrency, timeoutFactor: config.timeoutFactor, timeoutMS: config.timeoutMS }
+	return Object.entries(now)
+		.filter(([key, value]) => measured?.[key] !== value)
+		.map(([key, value]) => `${key} is ${value}, the baseline was measured with ${measured?.[key] ?? 'nothing recorded'}`)
+}
+
 function parseArgs(argv) {
 	const [command, ...rest] = argv
 	const metaAt = rest.indexOf('--meta')
@@ -124,7 +133,7 @@ function parseArgs(argv) {
 
 const read = (file) => JSON.parse(readFileSync(file, 'utf8'))
 
-function main() {
+async function main() {
 	const { command, positional, meta } = parseArgs(process.argv.slice(2))
 	if (command === 'compare' && positional.length === 2) {
 		const base = read(positional[0])
@@ -141,8 +150,16 @@ function main() {
 		console.log(`Baseline: ${baseline.total.mutants} mutants, score ${baseline.total.score}% → ${positional[1]}`)
 		return
 	}
-	console.error('Usage: mutation-compare.mjs compare <base> <current> | baseline <report> <out> [--meta <json>]')
+	if (command === 'settings' && positional.length === 3 && positional[1] === '--concurrency') {
+		const concurrency = Number(positional[2])
+		const { default: config } = await import('../stryker.config.mjs')
+		const mismatches = settingsMismatches(read(positional[0]).meta?.stryker, config, concurrency)
+		for (const mismatch of mismatches) console.error(`✗ ${mismatch}`)
+		console.log(`Stryker settings: ${mismatches.length === 0 ? 'same as the baseline' : `${mismatches.length} differ from the baseline`}`)
+		process.exit(mismatches.length === 0 ? 0 : 1)
+	}
+	console.error('Usage: mutation-compare.mjs compare <base> <current> | baseline <report> <out> [--meta <json>] | settings <baseline> --concurrency <n>')
 	process.exit(2)
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main()

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildBaseline, compareStates, mutantStates, positionKey, score, staleMessage, summarize } from './mutation-compare.mjs'
+import { buildBaseline, compareStates, mutantStates, positionKey, score, settingsMismatches, staleMessage, summarize } from './mutation-compare.mjs'
 
 const at = (line, column) => ({ line, column })
 const mutant = (status, { id = '0', line = 1, column = 0, mutatorName = 'ConditionalExpression', replacement = 'true' } = {}) => ({
@@ -147,4 +147,21 @@ test('against a baseline, a mutant that stops being detected fails', () => {
 	const baseline = buildBaseline(report({ 'a.ts': [mutant('Killed')] }))
 	const result = compareStates(mutantStates(baseline), mutantStates(report({ 'a.ts': [mutant('Survived')] })))
 	assert.equal(result.ok, false)
+})
+
+test('settingsMismatches is empty when Stryker runs as the baseline was measured', () => {
+	const measured = { coverageAnalysis: 'perTest', concurrency: 2, timeoutFactor: 3, timeoutMS: 15000 }
+	assert.deepEqual(settingsMismatches(measured, { coverageAnalysis: 'perTest', timeoutFactor: 3, timeoutMS: 15000 }, 2), [])
+})
+
+test('settingsMismatches names each setting that differs, including the concurrency', () => {
+	const measured = { coverageAnalysis: 'perTest', concurrency: 2, timeoutFactor: 3, timeoutMS: 15000 }
+	assert.deepEqual(settingsMismatches(measured, { coverageAnalysis: 'perTest', timeoutFactor: 1.5, timeoutMS: 15000 }, 4), [
+		'concurrency is 4, the baseline was measured with 2',
+		'timeoutFactor is 1.5, the baseline was measured with 3'
+	])
+})
+
+test('settingsMismatches fails when the baseline recorded nothing', () => {
+	assert.equal(settingsMismatches(undefined, { coverageAnalysis: 'perTest', timeoutFactor: 3, timeoutMS: 15000 }, 2).length, 4)
 })
