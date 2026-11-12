@@ -63,3 +63,7 @@ In CI the guard that runs is the **base branch's copy** (`git show origin/main:q
 
 - **Required checks.** The repository is private and on a plan without branch protection (the API answers "Upgrade to GitHub Pro or make this repository public"), so the human merge is the only gate. A required check would add nothing there until the plan changes.
 - **A PR that removes the step from `ci.yml`.** The workflow of a PR runs as the PR wrote it. If the step is still there, the guard flags the change (workflows are protected); if the step is gone, only the review of the diff catches it.
+
+## Validated in Actions
+
+2026-11-12, probe PR #8 (`test/msw-guard-probe`, closed unmerged; `ci` run 43247674055, `mutation` run 43247674365). Seeded: an `it.only`, a deleted `expect`, a comment in `HttpPokemonDetailRepository.ts`. Seen in the logs: `ci` failed in "Migration guard" with the three messages (scope, `it.only`, `expects 16 → 15`) after format, QA tests and the ESLint ratchet passed; `mutation (run 1)` started, fetched `meta.commit` by SHA and failed in "Baseline is not stale" naming `HttpPokemonDetailRepository.ts`, with "Settings" and Stryker skipped. About 1 billed minute per job (41 s and 15 s).
