@@ -14,11 +14,14 @@
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
 		"qa:eslint": "node qa/eslint-ratchet.mjs",
-		"qa:test": "node --test \"qa/**/*.test.mjs\""
+		"qa:test": "node --test \"qa/**/*.test.mjs\"",
+		"qa:mutation": "stryker run"
 	},
 	"devDependencies": {
 		"@eslint/compat": "1.2.7",
 		"@eslint/js": "9.22.0",
+		"@stryker-mutator/core": "10.1.1",
+		"@stryker-mutator/vitest-runner": "10.1.1",
 		"@tailwindcss/forms": "0.5.10",
 		"@tailwindcss/typography": "0.5.16",
 		"@tailwindcss/vite": "4.0.14",

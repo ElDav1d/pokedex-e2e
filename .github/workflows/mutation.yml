@@ -1,0 +1,68 @@
+name: Mutation
+
+# Mutation testing is the oracle of the test migration to MSW (docs/MUTATION_TESTING.md).
+# It takes far longer than CI, so it lives apart from ci.yml and is not part of the PR checks.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A second dispatch on the same ref while a run is going would double the billed minutes
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Fixed, not derived from nproc: the same value in the baseline and in the check keeps the timeouts comparable.
+  # ubuntu-latest has 2 vCPUs in a private repository, one worker per core.
+  STRYKER_CONCURRENCY: 2
+
+jobs:
+  mutation:
+    name: mutation (run ${{ matrix.run }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      # Two identical jobs on two runners: proves the result does not depend on the machine
+      matrix:
+        run: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+
+      # Reads the pnpm version from the packageManager field in package.json
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Runner
+        run: |
+          echo "nproc: $(nproc)"
+          lscpu | grep -E 'Model name|^CPU\(s\)'
+          free -m
+          echo "image: ${ImageOS:-?} ${ImageVersion:-?}"
+          echo "node $(node -v), pnpm $(pnpm -v)"
+          echo "stryker concurrency: $STRYKER_CONCURRENCY"
+
+      - name: Stryker
+        run: |
+          start=$(date +%s)
+          # The step runs with bash -e: without `||` a failing Stryker would end it before the duration is printed
+          status=0
+          pnpm qa:mutation --concurrency "$STRYKER_CONCURRENCY" --reporters clear-text,dots,json || status=$?
+          seconds=$(( $(date +%s) - start ))
+          echo "Stryker took $((seconds / 60)) min $((seconds % 60)) s (exit $status)" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit $status
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutation-${{ matrix.run }}
+          path: reports/mutation/mutation.json
+          if-no-files-found: warn
