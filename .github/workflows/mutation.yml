@@ -1,9 +1,14 @@
 name: Mutation
 
 # Mutation testing is the oracle of the test migration to MSW (docs/MUTATION_TESTING.md).
-# It takes far longer than CI, so it lives apart from ci.yml and is not part of the PR checks.
+# It takes far longer than CI, so it lives apart from ci.yml. Two ways to run it:
+# - workflow_dispatch: measures the baseline again, two identical jobs on two runners.
+# - pull_request from a `test/msw-*` branch (the migration PRs, docs/MIGRATION_GUARDS.md): one job, compared with
+#   qa/mutation-baseline.json. Any other PR does not start it.
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
@@ -21,13 +26,15 @@ env:
 jobs:
   mutation:
     name: mutation (run ${{ matrix.run }})
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'test/msw-')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      # Two identical jobs on two runners: proves the result does not depend on the machine
+      # A dispatch runs two identical jobs on two runners: proves the result does not depend on the machine.
+      # A PR runs one (about 48 billed minutes): the stability is already shown by the baseline.
       matrix:
-        run: [1, 2]
+        run: ${{ fromJSON(github.event_name == 'pull_request' && '[1]' || '[1, 2]') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -50,6 +57,12 @@ jobs:
           echo "node $(node -v), pnpm $(pnpm -v)"
           echo "stryker concurrency: $STRYKER_CONCURRENCY"
 
+      # Fails in seconds, not after 45 minutes: the timeouts and the concurrency decide which mutants die, so they must be
+      # the ones the baseline was measured with. A dispatch is allowed to change them (it measures the baseline again).
+      - name: Settings are the baseline's
+        if: github.event_name == 'pull_request'
+        run: node qa/mutation-compare.mjs settings qa/mutation-baseline.json --concurrency "$STRYKER_CONCURRENCY"
+
       - name: Stryker
         run: |
           start=$(date +%s)
@@ -66,3 +79,23 @@ jobs:
           name: mutation-${{ matrix.run }}
           path: reports/mutation/mutation.json
           if-no-files-found: warn
+
+      # Mutant by mutant, against the committed baseline. A mutant that stops being detected fails, and so does a stale
+      # baseline (a mutant that appears or disappears: production code changed, which a migration must not do).
+      - name: Compare with the baseline
+        if: github.event_name == 'pull_request'
+        run: |
+          status=0
+          node qa/mutation-compare.mjs compare qa/mutation-baseline.json reports/mutation/mutation.json > compare.txt 2>&1 || status=$?
+          cat compare.txt
+          {
+            echo "### Mutation compare: $([ "$status" -eq 0 ] && echo passed || echo FAILED)"
+            echo "Warnings (improvements and neutral changes, they do not fail): $(grep -c '^!' compare.txt || true)"
+            if [ "$status" -ne 0 ]; then
+              echo '```'
+              grep '^✗' compare.txt | head -50
+              echo '```'
+              echo "Failures: $(grep -c '^✗' compare.txt) (first 50 shown, all in the job log)"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status

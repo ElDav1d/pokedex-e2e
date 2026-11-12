@@ -43,6 +43,18 @@ jobs:
       - name: ESLint ratchet
         run: pnpm qa:eslint
 
+      # Only the PRs of the MSW migration (branch test/msw-*, docs/MIGRATION_GUARDS.md). The guard that runs is the base
+      # branch's own copy, so the PR cannot rewrite the rule it is judged by; until the base has one, the PR's copy runs.
+      - name: Migration guard
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'test/msw-')
+        run: |
+          if git cat-file -e "origin/${{ github.base_ref }}:qa/test-guard.mjs" 2>/dev/null; then
+            git show "origin/${{ github.base_ref }}:qa/test-guard.mjs" > qa/.test-guard.base.mjs
+            node qa/.test-guard.base.mjs
+          else
+            node qa/test-guard.mjs
+          fi
+
       - name: Typecheck
         run: pnpm typecheck
 
