@@ -55,7 +55,8 @@ In CI the guard that runs is the **base branch's copy** (`git show origin/main:q
 
 - **One job**, not the matrix of two (`workflow_dispatch` still runs two, to measure the baseline again). About 48 billed minutes per push.
 - Full run: no `--incremental`, no narrowed `--mutate` (see M6 in `docs/TECH_DEBT.md`).
-- **First** a check of the settings: `node qa/mutation-compare.mjs settings qa/mutation-baseline.json --concurrency 2` fails in seconds if `coverageAnalysis`, `concurrency`, `timeoutFactor` or `timeoutMS` differ from what the baseline recorded in `meta.stryker`.
+- **First** a check that the baseline is not stale: `node qa/mutation-compare.mjs stale qa/mutation-baseline.json` fetches `meta.commit` and fails with `baseline is stale: production code changed since <commit>` (and the files) if `git diff` shows a change in any file Stryker mutates (the `mutate` list of `stryker.config.mjs`). Seconds, not 45 minutes.
+- **Then** a check of the settings: `node qa/mutation-compare.mjs settings qa/mutation-baseline.json --concurrency 2` fails in seconds if `coverageAnalysis`, `concurrency`, `timeoutFactor` or `timeoutMS` differ from what the baseline recorded in `meta.stryker`.
 - **Then** Stryker, and `node qa/mutation-compare.mjs compare qa/mutation-baseline.json reports/mutation/mutation.json`. A mutant that stops being detected fails, and so does a stale baseline (production code changed). The failures and the number of warnings go to the job summary, and `mutation.json` is uploaded as an artifact.
 
 ## What nothing here can do
