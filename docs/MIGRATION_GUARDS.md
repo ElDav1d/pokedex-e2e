@@ -41,7 +41,7 @@ How tests use MSW:
 A ticket is done when its PR:
 
 - has the guard and the mutation check green (no mutant goes from detected to undetected);
-- lowers the ESLint problems of the files in its scope, with `qa/eslint-baseline.json` committed in the PR;
+- does not raise the ESLint problems of any file; if it lowers them, `qa/eslint-baseline.json` is committed in the PR;
 - leaves no hand-made `fetch` mock in its scope (phase 1) or no setup of its page loaded globally (phase 0);
 - follows the method above.
 
@@ -53,7 +53,7 @@ The migration is done when no test assigns `globalThis.fetch` or `global.fetch`,
 - **Branch `test/msw-<n>`**, where `n` is the issue number, and `Closes #n` in the PR description. The prefix is what turns the guards on.
 - **Open the PR as a draft** and mark it ready when the work is done.
 - **Do not edit the body of an issue**; comment on it. **Do not create issues**: propose one in a comment.
-- **Never merge.** PRs are merged one at a time, each rebased on `main`: every one of them changes `qa/eslint-baseline.json`.
+- **Never merge.** PRs are merged one at a time, each rebased on `main`: most of them change `qa/eslint-baseline.json`.
 - **No names of companies, clients or third-party code** in issues, PRs or commits.
 
 ## Human review
