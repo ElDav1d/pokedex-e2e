@@ -69,6 +69,8 @@ Stryker is the oracle of the MSW test migration: that migration does not touch p
 
 ### MSW migration PRs
 
+The big steps of the project are in `ROADMAP.md`; the plan of the migration in progress, its rules and its guards are in `docs/MIGRATION_GUARDS.md`. Read it before working on a migration issue.
+
 PRs from a branch named `test/msw-*` get two extra checks: `qa/test-guard.mjs` in CI and the Mutation workflow, one job (about 48 min), compared with `qa/mutation-baseline.json`. In those PRs only test files, MSW files (`src/mocks/**`), `package.json` dependencies, the lockfile and `qa/eslint-baseline.json` may change; no `.skip`/`.only`/`.todo`; the number of `expect` calls per test file may not drop. Never touch `qa/mutation-baseline.json`, `stryker.config.mjs`, `qa/mutation-compare.mjs`, `qa/test-guard.mjs` or the workflows there. Details in `docs/MIGRATION_GUARDS.md`.
 
 ### Agent hooks
