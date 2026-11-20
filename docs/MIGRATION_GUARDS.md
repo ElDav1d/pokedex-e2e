@@ -1,10 +1,84 @@
-# Guards of the MSW migration PRs
+# MSW migration: plan, rules and guards
 
-The migration moves the tests from hand-made `fetch` mocks to MSW, and an autonomous session does it. Two checks keep that session from weakening the tests to get green: a **guard** (`qa/test-guard.mjs`, in `ci.yml`) and the **mutation oracle** (`mutation.yml`, see `docs/MUTATION_TESTING.md`). Neither runs on any other PR.
+The migration moves the tests from hand-made `fetch` mocks to MSW, and autonomous sessions do it, one issue at a time. This is the one document with its rules: the plan and its method, when a ticket is done, how an agent works on it, what the human reviews, and the two checks that keep a session from weakening the tests to get green, a **guard** (`qa/test-guard.mjs`, in `ci.yml`) and the **mutation oracle** (`mutation.yml`, see `docs/MUTATION_TESTING.md`). The checks run on no other PR. The tickets live in GitHub Issues and say only what they cover; the rules live here, where a migration PR cannot change them (`docs/` is outside its scope).
+
+## The problem the plan starts from
+
+`vitest.config.ts` loads **every** `setupTests.ts` under `src/` as a setup file (`setupFiles: [...glob.sync('./src/**/setupTests.ts')]`), so a setup written for one page runs before every test file in the repository:
+
+| Setup                                                                          | What it does before or after every test, in every file                                                                                                                         |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/pages/Home/__tests__/setupTests.ts`                                       | Replaces `globalThis.fetch` with a `vi.fn` that answers Home's URLs and falls back to the previous `fetch`; clears `localStorage`; turns `sortByHeight` off in the Redux store |
+| `src/pages/Detail/__tests__/setupTests.ts`                                     | Replaces `globalThis.fetch` the same way, chained to the previous one; runs `vi.resetAllMocks()` in an `afterEach`, which resets the mocks of every test file                  |
+| `src/features/pokemon-list/infrastructure/react/hooks/__tests__/setupTests.ts` | Rebuilds `testData` and a mocked repository, also for files that never import them                                                                                             |
+| `src/setupTests.ts`                                                            | Imports `@testing-library/jest-dom`                                                                                                                                            |
+
+The chained mocks end in the real `fetch`, so a test that needs a URL nobody mocks may reach the real API and still pass. No test says which of these setups it depends on. MSW cannot take over while setups replace `fetch` for everyone, so the coupling goes first.
+
+## Method
+
+**Phase 0: every page owns its setup and its fixtures.** For what is not a page, the feature folder owns them. Repeated code between pages is accepted. A page's setup becomes a module in its `__tests__/` folder, not named `setupTests.ts`, that each test file of the page imports explicitly; `vitest.config.ts` does not change (it is outside a migration PR's scope, and the glob stops loading a file once it is renamed). The only global setup left is `src/setupTests.ts`: `jest-dom` and a `fetch` that throws `unexpected network request in a test: <url>`, so a hidden dependency fails with its URL instead of reaching the network.
+
+| Ticket | Scope                                                                                                                                                             |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1     | `src/setupTests.ts` forbids the network. The chained setups stay: their fallback is now the throwing `fetch`, which shows the tests that reach the real API today |
+| R2     | Detail owns its setup: `fetch` mock and `vi.resetAllMocks()` only for `Detail.test.tsx`                                                                           |
+| R3     | Home owns its setup: `fetch` mock, `localStorage` and store reset, imported by the Home tests                                                                     |
+| R4     | The `pokemon-list` hooks own `testData` and the mocked repository, imported by the tests that use them                                                            |
+
+A test that fails after R2, R3 or R4 depended on a setup it did not import. It is fixed by importing what it needs from its own page or feature, never by importing another page's setup.
+
+**Phase 1: MSW, page by page.** Ticket 0 installs MSW (`src/mocks/server.ts`, started in `src/setupTests.ts` with `onUnhandledRequest: 'error'`, which replaces the throwing `fetch`). Then each ticket moves one area off its hand-made mocks: `FetchHttpClient`, the three HTTP repositories, the Home page, the Detail page. Until a file is migrated it keeps its own `vi.fn`; Vitest isolates each test file, so migrated and unmigrated files coexist.
+
+How tests use MSW:
+
+- Network calls are intercepted with MSW handlers. The mocks of a file go in `with*()` functions at file level (`withPokemonList()`, `withTypesError()`…), which call `server.use()`.
+- `server.use()` is called outside `it()`: from a `with*()` helper in `beforeEach` or at the start of a `describe`, never inline in a test body.
+- A handler matches the exact URL the code should call. Catch-all handlers (`http.get('*', …)`) hide a wrong URL.
+
+## Definition of done
+
+A ticket is done when its PR:
+
+- has the guard and the mutation check green (no mutant goes from detected to undetected);
+- does not raise the ESLint problems of any file; if it lowers them, `qa/eslint-baseline.json` is committed in the PR;
+- leaves no hand-made `fetch` mock in its scope (phase 1) or no setup of its page loaded globally (phase 0);
+- follows the method above.
+
+The migration is done when no test assigns `globalThis.fetch` or `global.fetch`, the only `setupTests.ts` is `src/setupTests.ts`, and MSW runs with `onUnhandledRequest: 'error'` for every test.
+
+## Working rules for agents
+
+- **One session per issue.** Read the issue and this document; do only what the issue covers.
+- **Branch `test/msw-<n>`**, where `n` is the issue number, and `Closes #n` in the PR description. The prefix is what turns the guards on.
+- **Open the PR as a draft** and mark it ready when the work is done.
+- **Do not edit the body of an issue**; comment on it. **Do not create issues**: propose one in a comment.
+- **Never merge.** PRs are merged one at a time, each rebased on `main`: most of them change `qa/eslint-baseline.json`.
+- **No names of companies, clients or third-party code** in issues, PRs or commits.
+
+## Human review
+
+The checks see scope, disabled tests, the `expect` count, the ratchet and every mutant. They do not see:
+
+- whether the `with*()` helpers and `server.use()` follow the method, and whether handlers match exact URLs;
+- whether the tests still read well;
+- the warnings of the mutation compare (neutral changes and improvements);
+- whether the issue shows as "edited" by the agent;
+- whether the branch has the `test/msw-` prefix and the number of its issue, and the PR says `Closes #n`;
+- names of companies, clients or third-party code.
+
+## Not yet enforced
+
+These rules are written but no check holds them yet (G6 to G9 in `docs/TECH_DEBT.md`):
+
+- **Page ownership.** The guard allows any `src/**/setupTests.ts`, so a new global setup passes, and nothing stops a test from importing another page's setup.
+- **`server.use()` inside `it()`.** Not detected.
+- **Branch number and `Closes #n`.** Nothing checks that they match.
+- **Mutation only when a PR is ready.** Today the mutation job runs on every push of a `test/msw-*` PR, drafts included (about 48 billed minutes each). Running it only on `ready_for_review` is not decided.
 
 ## Which PRs
 
-Those whose branch starts with **`test/msw-`**. The prefix is a convention: the migration task queue sets it, and the human review checks that the PR carries it. A migration PR on another branch name is not guarded, and nothing in CI notices.
+Those whose branch starts with **`test/msw-`**: phase 0 and phase 1 alike, since neither changes production code. The prefix is a convention set by the issue (`test/msw-<n>`), and the human review checks that the PR carries it. A migration PR on another branch name is not guarded, and nothing in CI notices.
 
 ## The guard
 
