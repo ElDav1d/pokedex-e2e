@@ -100,7 +100,7 @@ Those whose branch starts with **`test/msw-`**: phase 0 and phase 1 alike, since
 | `package.json`, `pnpm-lock.yaml`                                                                  | MSW is a devDependency                                                                                                                       |
 | `qa/eslint-baseline.json`                                                                         | A lowered ESLint count has to be committed in the PR or the ratchet fails. It only goes down: the ratchet compares it with the base branch's |
 
-Everything else fails, and these never change in a migration PR, because they are the stick that measures it (the lesson of PR #3): `qa/mutation-baseline.json`, `stryker.config.mjs`, `qa/mutation-compare.mjs`, `qa/test-guard.mjs` and `.github/workflows/**`.
+Everything else fails, and these never change in a migration PR, because they are the stick that measures it (the lesson of PR #3): `qa/mutation-baseline.json`, `stryker.config.mjs`, `qa/mutation-compare.mjs`, `qa/test-guard.mjs`, `qa/git-diff.mjs` and `.github/workflows/**`.
 
 **The two lists must agree.** What a migration may add must not be mutated, or the new code would move the oracle. `stryker.config.mjs` excludes `src/mocks/**` for that reason, and `qa/test-guard.test.mjs` checks three things: every allowed pattern marked `stryker: true` is a Stryker exclusion; every Stryker exclusion is either allowed or listed as not allowed (`.d.ts`, `smokeTest.ts`); and sample files of each allowed pattern are really not mutated. Adding a path to either list without the other fails `pnpm qa:test`.
 

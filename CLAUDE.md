@@ -63,6 +63,7 @@ Stryker is the oracle of the MSW test migration: that migration does not touch p
 `pnpm lint` reports every problem; the gate is `pnpm qa:eslint`. It compares per-file ESLint problem counts with `qa/eslint-baseline.json` (55 problems at start, all in tests that still mock `fetch` by hand or use loose types):
 
 - A file may never gain problems, and a new file must have none.
+- A file that git reports as renamed (`git diff -M` against the base) keeps the count of its old name: it may go down, never up. **Rename with `git mv`** (or stage it): after a plain `mv` git sees a deletion and a new file, and the new file must have none. The rewritten baseline records the new name, and CI fails until that is committed. A file split in two carries its count only into the half git calls the rename; the other half is a new file.
 - When you lower a count, `pnpm qa:eslint` rewrites the baseline: **commit `qa/eslint-baseline.json` in the same PR**, or CI fails.
 - The baseline can only go down: in a PR, CI fails if `qa/eslint-baseline.json` allows more problems for any file than the base branch's baseline.
 - Inline config comments (`eslint-disable…`) have no effect (`noInlineConfig`) and each one counts as an extra problem. Fix the code instead.
@@ -71,7 +72,7 @@ Stryker is the oracle of the MSW test migration: that migration does not touch p
 
 The big steps of the project are in `ROADMAP.md`; the plan of the migration in progress, its rules and its guards are in `docs/MIGRATION_GUARDS.md`. Read it before working on a migration issue.
 
-PRs from a branch named `test/msw-*` get two extra checks: `qa/test-guard.mjs` in CI and the Mutation workflow, one job (about 48 min), compared with `qa/mutation-baseline.json`. In those PRs only test files, MSW files (`src/mocks/**`), `package.json` dependencies, the lockfile and `qa/eslint-baseline.json` may change; no `.skip`/`.only`/`.todo`; the number of `expect` calls per test file may not drop. Never touch `qa/mutation-baseline.json`, `stryker.config.mjs`, `qa/mutation-compare.mjs`, `qa/test-guard.mjs` or the workflows there. Details in `docs/MIGRATION_GUARDS.md`.
+PRs from a branch named `test/msw-*` get two extra checks: `qa/test-guard.mjs` in CI and the Mutation workflow, one job (about 48 min), compared with `qa/mutation-baseline.json`. In those PRs only test files, MSW files (`src/mocks/**`), `package.json` dependencies, the lockfile and `qa/eslint-baseline.json` may change; no `.skip`/`.only`/`.todo`; the number of `expect` calls per test file may not drop. Never touch `qa/mutation-baseline.json`, `stryker.config.mjs`, `qa/mutation-compare.mjs`, `qa/test-guard.mjs`, `qa/git-diff.mjs` or the workflows there. Details in `docs/MIGRATION_GUARDS.md`.
 
 ### Agent hooks
 

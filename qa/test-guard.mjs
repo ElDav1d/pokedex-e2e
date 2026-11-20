@@ -11,11 +11,14 @@
 //
 // `expect` is counted on the TypeScript AST (a regex cannot tell code from comments and strings: the tests hold URLs like
 // 'https://pokeapi.co/...' whose `//` would start a "comment"). The parser is already a dependency (tsc).
-import { execFileSync } from 'node:child_process'
 import { readFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
+import { changedFiles, git, renamePairs } from './git-diff.mjs'
+
+// Re-exported for its tests: the parser lives in qa/git-diff.mjs
+export { parseNameStatus } from './git-diff.mjs'
 
 /**
  * Files a migration PR may change. `stryker: true` means the same pattern is excluded from mutation in
@@ -37,7 +40,7 @@ export const ALLOWED = [
 export const STRYKER_EXCLUSIONS_NOT_ALLOWED = ['src/**/*.d.ts', 'src/features/pokemon-list/domain/smokeTest.ts']
 
 /** Files that get a specific message: the migration cannot move the stick that measures it. */
-export const PROTECTED = ['qa/mutation-baseline.json', 'stryker.config.mjs', 'qa/mutation-compare.mjs', 'qa/test-guard.mjs', '.github/workflows/**']
+export const PROTECTED = ['qa/mutation-baseline.json', 'stryker.config.mjs', 'qa/mutation-compare.mjs', 'qa/test-guard.mjs', 'qa/git-diff.mjs', '.github/workflows/**']
 
 /** Package.json sections a migration may change. */
 const PACKAGE_JSON_SECTIONS = ['dependencies', 'devDependencies']
@@ -208,26 +211,9 @@ export function checkExpects(base, head, renames = []) {
 	return problems.sort()
 }
 
-/** Entries { status, path, oldPath? } from `git diff --name-status -z -M`. Copies and type changes read as add and modify. */
-export function parseNameStatus(output) {
-	const parts = output.split('\0').filter(Boolean)
-	const entries = []
-	for (let i = 0; i < parts.length; ) {
-		const status = parts[i++][0]
-		if (status === 'R') entries.push({ status, oldPath: parts[i++], path: parts[i++] })
-		else if (status === 'C') {
-			i++ // the source of a copy is not touched
-			entries.push({ status: 'A', path: parts[i++] })
-		} else entries.push({ status: status === 'T' ? 'M' : status, path: parts[i++] })
-	}
-	return entries
-}
-
-const git = (root, args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
-
 /** Every rule, against a base ref. Returns the problems and how many test files were looked at. */
 export function runGuard(root, baseRef) {
-	const entries = parseNameStatus(git(root, ['diff', '--name-status', '-z', '-M', baseRef, 'HEAD']))
+	const entries = changedFiles(root, baseRef, 'HEAD')
 	const touched = entries.flatMap(({ path: file, oldPath }) => (oldPath ? [oldPath, file] : [file]))
 	const problems = checkScope(touched)
 
@@ -241,7 +227,7 @@ export function runGuard(root, baseRef) {
 		if (status !== 'A' && isTestFile(before)) base.set(before, analyze(git(root, ['show', `${baseRef}:${before}`]), before))
 		if (status !== 'D' && isTestFile(file) && existsSync(path.join(root, file))) head.set(file, analyze(readFileSync(path.join(root, file), 'utf8'), file))
 	}
-	const renames = entries.filter(({ oldPath }) => oldPath).map(({ oldPath, path: file }) => [oldPath, file])
+	const renames = renamePairs(entries)
 	problems.push(...checkDisabled(head), ...checkExpects(base, head, renames))
 	return { problems, testFiles: head.size }
 }
