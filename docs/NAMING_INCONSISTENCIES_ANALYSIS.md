@@ -97,7 +97,7 @@ findByName(name: string): Promise<PokemonDetail>       // Clear singular
 
 ### Phase 3 - Documentation (Guidance for future)
 
-6. Update CLAUDE.md with explicit naming conventions for:
+6. Update `docs/NAMING_AND_FILES.md` with explicit naming conventions for:
    - DTOs: When to use `Raw` prefix
    - Repository methods: Naming patterns for find/get operations
    - Hooks: Interface naming conventions (no I-prefix, use `Result` suffix)
