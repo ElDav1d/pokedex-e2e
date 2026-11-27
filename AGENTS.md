@@ -26,7 +26,7 @@ These hold in every session. Most are enforced by a check; the rest by the human
 - **Agent hooks** (`.claude/settings.json`, code in `qa/hooks/`, design in `docs/AGENT_HOOKS.md`):
   - After every edit of a `.ts`, `.tsx` or `.mjs` file, ESLint runs on that file and reports only the problems your edit added (compared with the file in `HEAD`). Fix them now.
   - Before you finish, `format:check`, `qa:eslint`, `typecheck` and `test` must pass. If one fails you are blocked and shown only the failing checks. After 3 blocked attempts you are allowed to stop and the human is warned: say plainly what fails and why.
-  - Do not edit `qa/eslint-baseline.json`, the ESLint config or the tests to get past them. Fix the code.
+  - Do not edit the ESLint config or the tests to get past them, and never edit `qa/eslint-baseline.json` by hand: only `pnpm qa:eslint` rewrites it, and only to lower a count (see the ratchet below). Fix the code.
 - **ESLint ratchet.** `pnpm lint` reports every problem; the gate is `pnpm qa:eslint`, which compares per-file problem counts with `qa/eslint-baseline.json`:
   - A file may never gain problems, and a new file must have none.
   - A file that git reports as renamed (`git diff -M` against the base) keeps the count of its old name: it may go down, never up. **Rename with `git mv`** (or stage it): after a plain `mv` git sees a deletion and a new file, and the new file must have none. The rewritten baseline records the new name, and CI fails until that is committed. A file split in two carries its count only into the half git calls the rename; the other half is a new file.

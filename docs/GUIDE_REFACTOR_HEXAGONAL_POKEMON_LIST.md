@@ -2,7 +2,7 @@
 
 ## 📋 Metadata
 
-- **Branch:** `refactor-list-to-hexagonal`
+- **Written on branch:** `refactor-list-to-hexagonal` (historical, no longer exists; work from `main`)
 - **Feature:** `pokemon-list`
 - **Architecture:** Clean Architecture + Hexagonal (Ports & Adapters)
 - **Status:** 91% Complete
@@ -1634,7 +1634,7 @@ This refactor transforms `pokemon-list` from a monolithic component to a profess
 
 ---
 
-**Branch:** `refactor-list-to-hexagonal`
+**Written on branch:** `refactor-list-to-hexagonal` (historical, no longer exists; work from `main`)
 **Last Update:** Commit `aef0b56`
 **Author:** David Vivó
 **Mentor:** Ricardo (Claude Sonnet 4.5)

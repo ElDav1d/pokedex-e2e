@@ -342,34 +342,3 @@ export class UuidGenerator implements IdGenerator {
 	}
 }
 ```
-
-## Development status as last written (outdated)
-
-> Kept as found when this file was split. It is out of date: the branch and the PR base named here are not the current ones. The git workflow in `AGENTS.md` wins, and the project steps are in `ROADMAP.md`.
-
-**Branch**: `refactor-list-to-hexagonal`
-**Main Branch**: `front` (use for PRs)
-
-Recent refactoring focused on:
-
-- Extracting domain constants
-- Injecting configuration for testability
-- Implementing hexagonal architecture
-- Improving separation of concerns
-
-### Features Status
-
-**Complete**:
-
-- Pokemon type selection
-- Virtualized Pokemon list with responsive grid
-- Pokemon detail pages
-- Height-based sorting
-- Evolution chain navigation
-- Type-based navigation
-
-**In Development**:
-
-- Pokemon filtering capabilities
-- Pokemon comparison charts (2 Pokemon stats)
-- Move-based analysis with type distribution

@@ -842,4 +842,4 @@ They are **complementary** and work together:
 
 **Author:** Ricardo (Claude Sonnet 4.5)
 **Context:** Hexagonal Refactor - Feature pokemon-list
-**Branch:** `refactor-list-to-hexagonal`
+**Written on branch:** `refactor-list-to-hexagonal` (historical, no longer exists; work from `main`)
