@@ -5,7 +5,19 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildBaseline, changedProduction, staleReport, compareStates, mutantStates, positionKey, score, settingsMismatches, staleMessage, summarize } from './mutation-compare.mjs'
+import {
+	buildBaseline,
+	changedProduction,
+	staleReport,
+	compareStates,
+	mutantStates,
+	positionKey,
+	restrictToScope,
+	score,
+	settingsMismatches,
+	staleMessage,
+	summarize
+} from './mutation-compare.mjs'
 
 const at = (line, column) => ({ line, column })
 const mutant = (status, { id = '0', line = 1, column = 0, mutatorName = 'ConditionalExpression', replacement = 'true' } = {}) => ({
@@ -206,4 +218,34 @@ test('stale exits 1 with the message when production code changed since the base
 	} finally {
 		rmSync(repo, { recursive: true, force: true })
 	}
+})
+
+test('a scoped compare covers only the scoped files: the others are not stale', () => {
+	const base = mutantStates(report({ 'a.ts': [mutant('Killed')], 'b.ts': [mutant('Killed')] }))
+	const scoped = mutantStates(report({ 'a.ts': [mutant('Killed')] }))
+	const scope = { full: false, files: ['a.ts'] }
+	assert.equal(compareStates(restrictToScope(base, scope), restrictToScope(scoped, scope)).identical, true)
+	assert.equal(compareStates(base, scoped).stale, true)
+})
+
+test('a scoped file missing from the scoped report is still stale', () => {
+	const base = mutantStates(report({ 'a.ts': [mutant('Killed')] }))
+	const scope = { full: false, files: ['a.ts'] }
+	assert.equal(compareStates(restrictToScope(base, scope), restrictToScope({}, scope)).stale, true)
+})
+
+test('a scoped compare still fails on a regression inside the scope', () => {
+	const scope = { full: false, files: ['a.ts'] }
+	const result = compareStates(
+		restrictToScope(mutantStates(report({ 'a.ts': [mutant('Killed')] })), scope),
+		restrictToScope(mutantStates(report({ 'a.ts': [mutant('Survived')] })), scope)
+	)
+	assert.equal(result.ok, false)
+	assert.equal(result.stale, false)
+})
+
+test('a full scope, or none, keeps every file', () => {
+	const states = mutantStates(report({ 'a.ts': [mutant('Killed')], 'b.ts': [mutant('Killed')] }))
+	assert.deepEqual(restrictToScope(states, { full: true, files: [] }), states)
+	assert.deepEqual(restrictToScope(states, undefined), states)
 })
