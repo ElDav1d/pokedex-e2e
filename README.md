@@ -211,7 +211,7 @@ This is an **intentional overengineering exercise** to study and understand Clea
 6. Unit tests for each layer
 7. Integration tests with endpoint-specific mocking
 8. Complete UI state coverage (loading, error, success)
-9. Documentation in CLAUDE.md about patterns used
+9. Documentation of the patterns used: `AGENTS.md` and the guides in `docs/`
 
 **Status Summary**: Three features (`pokemon-list`, `select-pokemon-type`, `pokemon-detail`) are fully refactored to Hexagonal Architecture with comprehensive testing and dependency injection patterns.
 
