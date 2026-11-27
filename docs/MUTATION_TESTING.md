@@ -27,7 +27,9 @@ Coverage and score measure different things. Coverage says which lines run durin
 - `pnpm qa:mutation` runs it locally and is useful to look at survivors (`reports/mutation/mutation.html`), but **a local run is not comparable with the baseline**: see "Why CI" below.
 - `node qa/mutation-compare.mjs compare <base> <current>` compares two reports, or a report with `qa/mutation-baseline.json`, mutant by mutant. Two things fail (exit 1): a mutant that was `Killed` or `Timeout` and is now `Survived` or `NoCoverage`, and a mutant that appears or disappears. The second one means the production code changed since the baseline was measured (`baseline is stale: production code changed since <commit>, measure it again`): positions shift with the code, so a real regression would otherwise look like one removed and one added mutant, only a warning. Any other change (an improvement, `Killed` ↔ `Timeout`, an error status) is a warning. A mutant is identified by file, position, mutator and replacement, not by Stryker's `id`, which shifts with the code.
 - `node qa/mutation-compare.mjs settings <baseline> --concurrency <n>` checks that `stryker.config.mjs` and the concurrency are the ones the baseline recorded.
-- `node qa/mutation-compare.mjs baseline <report> <out> --meta <json>` writes a baseline: the summary per file and the state of every mutant.
+- `node qa/mutation-compare.mjs baseline <report> <out> --meta <json>` writes a baseline: the summary per file and the state of every mutant. Only the states: the coverage goes in its own file.
+- `node qa/mutation-scope.mjs coverage <report> <out> --meta <json>` writes `qa/mutation-coverage.json` from **the same report** as the baseline: per test file, the production files its tests cover, and the files with static mutants. Measure the baseline again and both are written again, or the scope of a push follows a coverage that no longer matches the states (`pnpm qa:test` fails if their `meta.commit` differ).
+- `node qa/mutation-scope.mjs decide <coverage> --base <ref> --draft <true|false> --out <scope.json>` decides the scope of a push (below), and `compare … --scope <scope.json>` compares only the files in it.
 
 ## Baseline (2026-11-12)
 
@@ -74,4 +76,18 @@ Stryker's timeout for a mutant is the net time of its tests times `timeoutFactor
 
 `mutation.yml` runs on every PR from a `test/msw-*` branch: the settings check, one Stryker job, and `compare` against `qa/mutation-baseline.json`. The detail, and why the baseline, `stryker.config.mjs` and the workflows cannot change in those PRs, is in `docs/MIGRATION_GUARDS.md`.
 
-It is not in `ci.yml`, in the Stop gate or in any other PR. A full run is about 48 billed minutes per push (M6 in `docs/TECH_DEBT.md`).
+It is not in `ci.yml`, in the Stop gate or in any other PR. A full run is about 48 billed minutes per push; a draft that changes only test files gets a scoped run instead.
+
+### The scope of a push
+
+A migration does not change production code, so a mutant can only change state if a test that runs against it changed. Vitest isolates each test file, so a mutant that no changed test file covers keeps the state the baseline measured. `qa/mutation-scope.mjs` turns that into the list of files Stryker mutates:
+
+- **Only test files changed** (`*.test.*`, `*.spec.*`, in the PR's diff against the base branch): the production files whose mutants those tests cover, read from `qa/mutation-coverage.json`, plus the 13 files with **static mutants** (code that runs when a module loads, such as constants and the Redux store: Stryker runs every test against them, so any test may kill them). A renamed or split file counts by its old path, whose coverage the baseline recorded; a new test file adds nothing, since it cannot change what another file kills. A changed test file with no recorded coverage is a full run.
+- **Any other change** (helpers, `mocks.ts`, page setups, `src/setupTests.ts`, `src/mocks/**`, `package.json`, `qa/eslint-baseline.json`…): a full run. A helper or a setup reaches every test that imports it, and nothing checks which pages import what. A scope per page folder is safe only once page ownership is enforced (G6 in `docs/TECH_DEBT.md`).
+- **Ready for review**: a full run on `ready_for_review` and on every push after it, the safety net until a real migration PR shows that the scoped and the full run give the same verdict.
+
+Why not Stryker's `--incremental`: it re-runs a mutant when its file or the tests that cover it change, and does not see a change in a setup, `mocks.ts` or a helper, which is most of what a migration changes.
+
+The coverage is the baseline's, not the current one. `qa/mutation-coverage.json` comes from the reports of run 43178534006, the run that measured the baseline (both jobs record the same coverage, mutant by mutant), so it describes the same tests as the states it scopes; `qa/mutation-baseline.json` keeps only the states. Measuring it again would have cost about 90 minutes for the same numbers. The coverage drifts as migration PRs merge (a test that starts to cover a file it did not), which the full run on ready catches; it is refreshed whenever the baseline is measured again.
+
+The scoped files of a push: 13 to 41 of the 63 (133 to 554 of the 856 mutants), depending on which test file changed. A Home page test covers the most; most hook and use-case tests add one or two files to the 13 static ones.

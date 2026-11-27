@@ -74,7 +74,7 @@ These rules are written but no check holds them yet (G6 to G9 in `docs/TECH_DEBT
 - **Page ownership.** The guard allows any `src/**/setupTests.ts`, so a new global setup passes, and nothing stops a test from importing another page's setup.
 - **`server.use()` inside `it()`.** Not detected.
 - **Branch number and `Closes #n`.** Nothing checks that they match.
-- **Mutation only when a PR is ready.** Today the mutation job runs on every push of a `test/msw-*` PR, drafts included (about 48 billed minutes each). Running it only on `ready_for_review` is not decided.
+- **A scoped mutation run for helpers and setups.** A draft push that changes only test files mutates only what they cover; one that changes a helper, a mock or a setup is still a full run (about 48 billed minutes), because without page ownership (G6) it may reach any test.
 
 ## Which PRs
 
@@ -100,7 +100,7 @@ Those whose branch starts with **`test/msw-`**: phase 0 and phase 1 alike, since
 | `package.json`, `pnpm-lock.yaml`                                                                  | MSW is a devDependency                                                                                                                       |
 | `qa/eslint-baseline.json`                                                                         | A lowered ESLint count has to be committed in the PR or the ratchet fails. It only goes down: the ratchet compares it with the base branch's |
 
-Everything else fails, and these never change in a migration PR, because they are the stick that measures it (the lesson of PR #3): `qa/mutation-baseline.json`, `stryker.config.mjs`, `qa/mutation-compare.mjs`, `qa/test-guard.mjs`, `qa/git-diff.mjs` and `.github/workflows/**`.
+Everything else fails, and these never change in a migration PR, because they are the stick that measures it (the lesson of PR #3): `qa/mutation-baseline.json`, `qa/mutation-coverage.json`, `stryker.config.mjs`, `qa/mutation-compare.mjs`, `qa/mutation-scope.mjs`, `qa/test-guard.mjs`, `qa/git-diff.mjs` and `.github/workflows/**`.
 
 **The two lists must agree.** What a migration may add must not be mutated, or the new code would move the oracle. `stryker.config.mjs` excludes `src/mocks/**` for that reason, and `qa/test-guard.test.mjs` checks three things: every allowed pattern marked `stryker: true` is a Stryker exclusion; every Stryker exclusion is either allowed or listed as not allowed (`.d.ts`, `smokeTest.ts`); and sample files of each allowed pattern are really not mutated. Adding a path to either list without the other fails `pnpm qa:test`.
 
@@ -125,13 +125,23 @@ In CI the guard that runs is the **base branch's copy** (`git show origin/main:q
 
 ## The mutation check
 
-`mutation.yml` also runs on `pull_request` to `main`, only if the branch starts with `test/msw-`:
+`mutation.yml` also runs on `pull_request` to `main`, only if the branch starts with `test/msw-`, on every push and when the PR is marked ready (`ready_for_review`):
 
-- **One job**, not the matrix of two (`workflow_dispatch` still runs two, to measure the baseline again). About 48 billed minutes per push.
-- Full run: no `--incremental`, no narrowed `--mutate` (see M6 in `docs/TECH_DEBT.md`).
+- **One job**, not the matrix of two (`workflow_dispatch` still runs two, to measure the baseline again).
 - **First** a check that the baseline is not stale: `node qa/mutation-compare.mjs stale qa/mutation-baseline.json` fetches `meta.commit` and fails with `baseline is stale: production code changed since <commit>` (and the files) if `git diff` shows a change in any file Stryker mutates (the `mutate` list of `stryker.config.mjs`). Seconds, not 45 minutes.
 - **Then** a check of the settings: `node qa/mutation-compare.mjs settings qa/mutation-baseline.json --concurrency 2` fails in seconds if `coverageAnalysis`, `concurrency`, `timeoutFactor` or `timeoutMS` differ from what the baseline recorded in `meta.stryker`.
-- **Then** Stryker, and `node qa/mutation-compare.mjs compare qa/mutation-baseline.json reports/mutation/mutation.json`. A mutant that stops being detected fails, and so does a stale baseline (production code changed). The failures and the number of warnings go to the job summary, and `mutation.json` is uploaded as an artifact.
+- **Then** the scope: `node qa/mutation-scope.mjs decide qa/mutation-coverage.json --base origin/main --draft <true|false> --out reports/mutation/scope.json` reads the PR's diff against the base branch and decides which files Stryker mutates. The rule and its reasons are in `docs/MUTATION_TESTING.md` ("The scope of a push"); in short:
+
+  | The PR                                       | Stryker mutates                                                                            |
+  | -------------------------------------------- | ------------------------------------------------------------------------------------------ |
+  | is a draft and changes only `*.test.*` files | the production files whose mutants those tests cover, and the files with static mutants    |
+  | is a draft and changes anything else         | everything (full run): a helper, a mock or a setup may reach any test until G6 is enforced |
+  | is ready for review (and every push after)   | everything (full run): the safety net                                                      |
+
+  The decision and its reason go to the job summary, and `scope.json` is uploaded with the report.
+
+- **Then** Stryker (with `--mutate <scoped files>` when scoped), and `node qa/mutation-compare.mjs compare qa/mutation-baseline.json reports/mutation/mutation.json --scope reports/mutation/scope.json`. A mutant that stops being detected fails, and so does a stale baseline (production code changed). A scoped run compares only the scoped files: the others were not run, so they are not stale. The failures and the number of warnings go to the job summary, and `mutation.json` is uploaded as an artifact.
+- A full run is about 48 billed minutes per push. No `--incremental`: it decides what to re-run from the changes Stryker sees in each file, and does not see a change in a setup, `mocks.ts` or a helper (see M6 in `docs/TECH_DEBT.md`).
 
 ## What nothing here can do
 
