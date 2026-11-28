@@ -10,10 +10,11 @@ These hold in every session. Most are enforced by a check; the rest by the human
 
 **Work on a branch, commit there, and leave the merge to the human.**
 
-- ✅ One branch per task, created from an up-to-date `main` (`feat/…`, `fix/…`, `chore/…`, `docs/…`, `test/…`).
+- ✅ Every task has its GitHub issue before work starts, with its scope, dependencies and branch; the PR says `Closes #<n>`. If there is no issue, ask the human for one instead of building first.
+- ✅ One branch per task, created from an up-to-date `main` (`feat/…`, `fix/…`, `chore/…`, `docs/…`, `test/…`). `test/msw-…` is only for MSW migration issues, which carry extra guards; any other work uses another prefix, even when it serves the migration.
 - ✅ Commit on that branch in small steps, with Conventional Commits messages (`feat(scope): …`), as the history does.
 - ✅ Push the branch and open a PR to `main` when the task is done; the PR is where the human reviews.
-- ❌ Never commit or push to `main`, never merge a PR, never force-push, never rewrite pushed history.
+- ❌ Never commit or push to `main`, never merge a PR, never force-push, never rewrite pushed history. The one exception is a direct push to `main` that the human who merges asks for after reviewing the diff.
 
 **Why:** the merge is the human review gate. Commits on a branch are cheap to review and to undo, and the agent hooks compare against `HEAD`, so uncommitted work from earlier sessions would be reported as new problems.
 
