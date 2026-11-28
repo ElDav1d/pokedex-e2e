@@ -6,7 +6,7 @@
     "src/features/pokemon-list/infrastructure/http/__tests__/HttpPokemonRepository.test.ts": 8,
     "src/features/pokemon-list/infrastructure/react/hooks/__tests__/setupTests.ts": 1,
     "src/features/select-pokemon-type/infrastructure/http/__tests__/HttpPokemonTypesRepository.test.ts": 4,
-    "src/pages/Detail/__tests__/setupTests.ts": 9,
+    "src/pages/Detail/__tests__/detailSetup.ts": 9,
     "src/pages/Home/__tests__/setupTests.ts": 11,
     "src/shared/infrastructure/client/fetch/__tests__/FetchHttpClient.test.ts": 1,
     "src/shared/infrastructure/redux/middleware/__tests__/localStorageMiddleware.test.ts": 6,
