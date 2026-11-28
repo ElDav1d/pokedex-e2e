@@ -9,11 +9,12 @@
 //   and does not fail.
 //
 // Usage:
-//   node qa/mutation-compare.mjs compare <base> <current>          exit 1 on failures
+//   node qa/mutation-compare.mjs compare <base> <current> [--scope <scope.json>]   exit 1 on failures
 //   node qa/mutation-compare.mjs baseline <report> <out> [--meta <json>]
 //   node qa/mutation-compare.mjs stale <baseline>                        exit 1 if production code changed since meta.commit
 //   node qa/mutation-compare.mjs settings <baseline> --concurrency <n>   exit 1 if Stryker would run with other settings
-// <base> and <current> are Stryker mutation.json reports or baselines written by `baseline`.
+// <base> and <current> are Stryker mutation.json reports or baselines written by `baseline`. With --scope (written by
+// qa/mutation-scope.mjs), a scoped run compares only the files it mutated: the others were not run, so they are not stale.
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -114,6 +115,12 @@ export function compareStates(base, current) {
 	return { ok: failures.length === 0, identical: failures.length === 0 && warnings.length === 0, stale, failures, warnings }
 }
 
+/** Only the files a scoped run mutated (`scope.files`); a full scope keeps every file. */
+export function restrictToScope(states, scope) {
+	if (!scope || scope.full) return states
+	return Object.fromEntries(scope.files.map((file) => [file, states[file] ?? {}]))
+}
+
 export const staleMessage = (commit) => `baseline is stale: production code changed since ${commit ?? 'the base was measured'}, measure it again`
 
 export const describeChange = ({ file, mutant, from, to }) => `${file} ${mutant}: ${from ?? 'absent'} → ${to ?? 'absent'}`
@@ -134,19 +141,23 @@ export function settingsMismatches(measured, config, concurrency) {
 
 function parseArgs(argv) {
 	const [command, ...rest] = argv
-	const metaAt = rest.indexOf('--meta')
-	const meta = metaAt === -1 ? {} : JSON.parse(rest[metaAt + 1])
-	const positional = metaAt === -1 ? rest : rest.filter((_, index) => index !== metaAt && index !== metaAt + 1)
-	return { command, positional, meta }
+	const valueOf = (name) => (rest.includes(name) ? rest[rest.indexOf(name) + 1] : undefined)
+	const meta = valueOf('--meta')
+	const scope = valueOf('--scope')
+	const flags = new Set(['--meta', '--scope'].filter((name) => rest.includes(name)).flatMap((name) => [rest.indexOf(name), rest.indexOf(name) + 1]))
+	const positional = rest.filter((_, index) => !flags.has(index))
+	return { command, positional, meta: meta === undefined ? {} : JSON.parse(meta), scope }
 }
 
 const read = (file) => JSON.parse(readFileSync(file, 'utf8'))
 
 async function main() {
-	const { command, positional, meta } = parseArgs(process.argv.slice(2))
+	const { command, positional, meta, scope: scopeFile } = parseArgs(process.argv.slice(2))
 	if (command === 'compare' && positional.length === 2) {
 		const base = read(positional[0])
-		const result = compareStates(mutantStates(base), mutantStates(read(positional[1])))
+		const scope = scopeFile === undefined ? undefined : read(scopeFile)
+		if (scope && !scope.full) console.log(`Scoped compare: ${scope.files.length} files (${scope.reason})`)
+		const result = compareStates(restrictToScope(mutantStates(base), scope), restrictToScope(mutantStates(read(positional[1])), scope))
 		if (result.stale) console.error(`✗ ${staleMessage(base.meta?.commit)}`)
 		for (const change of result.failures) console.error(`✗ ${describeChange(change)}`)
 		for (const change of result.warnings) console.log(`! ${describeChange(change)}`)
@@ -181,7 +192,9 @@ async function main() {
 		console.log(`Baseline: ${files.length === 0 ? 'no production code changed since it was measured' : `${files.length} production files changed since it was measured`}`)
 		process.exit(files.length === 0 ? 0 : 1)
 	}
-	console.error('Usage: mutation-compare.mjs compare <base> <current> | baseline <report> <out> [--meta <json>] | settings <baseline> --concurrency <n> | stale <baseline>')
+	console.error(
+		'Usage: mutation-compare.mjs compare <base> <current> [--scope <scope.json>] | baseline <report> <out> [--meta <json>] | settings <baseline> --concurrency <n> | stale <baseline>'
+	)
 	process.exit(2)
 }
 

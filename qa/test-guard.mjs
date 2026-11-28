@@ -40,7 +40,16 @@ export const ALLOWED = [
 export const STRYKER_EXCLUSIONS_NOT_ALLOWED = ['src/**/*.d.ts', 'src/features/pokemon-list/domain/smokeTest.ts']
 
 /** Files that get a specific message: the migration cannot move the stick that measures it. */
-export const PROTECTED = ['qa/mutation-baseline.json', 'stryker.config.mjs', 'qa/mutation-compare.mjs', 'qa/test-guard.mjs', 'qa/git-diff.mjs', '.github/workflows/**']
+export const PROTECTED = [
+	'qa/mutation-baseline.json',
+	'qa/mutation-coverage.json',
+	'stryker.config.mjs',
+	'qa/mutation-compare.mjs',
+	'qa/mutation-scope.mjs',
+	'qa/test-guard.mjs',
+	'qa/git-diff.mjs',
+	'.github/workflows/**'
+]
 
 /** Package.json sections a migration may change. */
 const PACKAGE_JSON_SECTIONS = ['dependencies', 'devDependencies']

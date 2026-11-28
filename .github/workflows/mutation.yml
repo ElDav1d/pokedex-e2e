@@ -4,11 +4,14 @@ name: Mutation
 # It takes far longer than CI, so it lives apart from ci.yml. Two ways to run it:
 # - workflow_dispatch: measures the baseline again, two identical jobs on two runners.
 # - pull_request from a `test/msw-*` branch (the migration PRs, docs/MIGRATION_GUARDS.md): one job, compared with
-#   qa/mutation-baseline.json. Any other PR does not start it.
+#   qa/mutation-baseline.json. A draft whose only changes are test files mutates only the files those tests cover
+#   (qa/mutation-scope.mjs); anything else, and every push once the PR is ready, is a full run. Any other PR does not start it.
 on:
   workflow_dispatch:
   pull_request:
     branches: [main]
+    # ready_for_review: the full run of the safety net when a draft is marked ready
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -71,12 +74,27 @@ jobs:
         if: github.event_name == 'pull_request'
         run: node qa/mutation-compare.mjs settings qa/mutation-baseline.json --concurrency "$STRYKER_CONCURRENCY"
 
+      # Which files Stryker mutates in this push, from the coverage the baseline measured (qa/mutation-coverage.json). The
+      # diff is the PR's (the checkout is the merge commit, compared with the base branch); renames count by both paths.
+      - name: Scope
+        id: scope
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin "$GITHUB_BASE_REF"
+          mkdir -p reports/mutation
+          node qa/mutation-scope.mjs decide qa/mutation-coverage.json --base "origin/$GITHUB_BASE_REF" --draft "${{ github.event.pull_request.draft }}" --out reports/mutation/scope.json
+          echo "mutate=$(node -p "require('./reports/mutation/scope.json').files.join(',')")" >> "$GITHUB_OUTPUT"
+          echo "### Mutation scope: $(node -p "const s = require('./reports/mutation/scope.json'); (s.full ? 'full run' : s.files.length + ' files') + ' (' + s.reason + ')'")" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Stryker
+        env:
+          MUTATE: ${{ steps.scope.outputs.mutate }}
         run: |
           start=$(date +%s)
           # The step runs with bash -e: without `||` a failing Stryker would end it before the duration is printed
           status=0
-          pnpm qa:mutation --concurrency "$STRYKER_CONCURRENCY" --reporters clear-text,dots,json || status=$?
+          # An empty MUTATE (a full run or a dispatch) keeps the `mutate` list of stryker.config.mjs
+          pnpm qa:mutation --concurrency "$STRYKER_CONCURRENCY" --reporters clear-text,dots,json ${MUTATE:+--mutate "$MUTATE"} || status=$?
           seconds=$(( $(date +%s) - start ))
           echo "Stryker took $((seconds / 60)) min $((seconds % 60)) s (exit $status)" | tee -a "$GITHUB_STEP_SUMMARY"
           exit $status
@@ -85,16 +103,19 @@ jobs:
         if: always()
         with:
           name: mutation-${{ matrix.run }}
-          path: reports/mutation/mutation.json
+          path: |
+            reports/mutation/mutation.json
+            reports/mutation/scope.json
           if-no-files-found: warn
 
       # Mutant by mutant, against the committed baseline. A mutant that stops being detected fails, and so does a stale
-      # baseline (a mutant that appears or disappears: production code changed, which a migration must not do).
+      # baseline (a mutant that appears or disappears: production code changed, which a migration must not do). A scoped run
+      # compares only the files it mutated.
       - name: Compare with the baseline
         if: github.event_name == 'pull_request'
         run: |
           status=0
-          node qa/mutation-compare.mjs compare qa/mutation-baseline.json reports/mutation/mutation.json > compare.txt 2>&1 || status=$?
+          node qa/mutation-compare.mjs compare qa/mutation-baseline.json reports/mutation/mutation.json --scope reports/mutation/scope.json > compare.txt 2>&1 || status=$?
           cat compare.txt
           {
             echo "### Mutation compare: $([ "$status" -eq 0 ] && echo passed || echo FAILED)"
