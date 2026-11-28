@@ -28,7 +28,7 @@ The chained mocks end in the real `fetch`, so a test that needs a URL nobody moc
 
 A test that fails after R2, R3 or R4 depended on a setup it did not import. It is fixed by importing what it needs from its own page or feature, never by importing another page's setup.
 
-**Phase 1: MSW, page by page.** Ticket 0 installs MSW (`src/mocks/server.ts`, started in `src/setupTests.ts` with `onUnhandledRequest: 'error'`, which replaces the throwing `fetch`). Then each ticket moves one area off its hand-made mocks: `FetchHttpClient`, the three HTTP repositories, the Home page, the Detail page. Until a file is migrated it keeps its own `vi.fn`; Vitest isolates each test file, so migrated and unmigrated files coexist.
+**Phase 1: MSW, page by page.** Ticket 0 installs MSW (`src/mocks/server.ts`, started in `src/setupTests.ts` with `onUnhandledRequest: 'error'`, which replaces the throwing `fetch`). Then each ticket moves one page off its hand-made mocks: the Home page, the Detail page. MSW is only for these outside-in page tests (layer 1 in `docs/TESTING.md`), the only integration tests of the project. Every other test is a unit test (layer 2): it drives the hexagonal refactors with TDD and tells which piece broke, so it fakes its direct collaborator on purpose. The unit tests of `FetchHttpClient`, `HttpPokemonTypesRepository` and `HttpPokemonDetailRepository` keep faking `fetch`; `HttpPokemonRepository` gets a fake `HttpClient` instead of its current hybrid. Until a page is migrated it keeps its own `vi.fn`; Vitest isolates each test file, so migrated and unmigrated files coexist.
 
 How tests use MSW:
 
@@ -45,7 +45,7 @@ A ticket is done when its PR:
 - leaves no hand-made `fetch` mock in its scope (phase 1) or no setup of its page loaded globally (phase 0);
 - follows the method above.
 
-The migration is done when no test assigns `globalThis.fetch` or `global.fetch`, the only `setupTests.ts` is `src/setupTests.ts`, and MSW runs with `onUnhandledRequest: 'error'` for every test.
+The migration is done when no page test fakes `fetch` (every page test runs on MSW), the only `setupTests.ts` is `src/setupTests.ts`, and MSW runs with `onUnhandledRequest: 'error'` for every test. The unit tests that fake `fetch` on purpose are named above.
 
 ## Working rules for agents
 
