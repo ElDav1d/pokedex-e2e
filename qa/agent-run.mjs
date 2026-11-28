@@ -6,7 +6,7 @@
 //     interventions, stops to ask. Prices live in qa/agent-prices.json, with their source and date.
 //
 // Usage:
-//   node qa/agent-run.mjs <pr> --launch <subagent|headless|web|interactive> [--transcript <file.jsonl>] [--hooks yes|no] [--no-docs]
+//   node qa/agent-run.mjs <pr> --launch <subagent|headless|web|interactive> [--transcript <file.jsonl>] [--hooks yes|no] [--told-otherwise ready] [--no-docs]
 // Prints the scorecard as Markdown (paste it as a PR comment) and writes its row in docs/AGENT_RUNS.md, replacing the
 // row of the same PR if there is one. `--hooks` says whether this repo's agent hooks ran; when omitted it is read from the
 // transcript, and a run without transcript must say it.
@@ -89,20 +89,126 @@ export function githubMetrics(pr, runs) {
 
 const ghJson = (args) => JSON.parse(execFileSync('gh', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }))
 
-/** Reads a PR and its workflow runs through the `gh` CLI (`gh` is injectable for the tests). */
-export function fetchGithub(number, gh = ghJson) {
+/** Reads a PR, its workflow runs and the facts the compliance rules need through the `gh` CLI (`gh` is injectable for the tests).
+ * `window` is the run's { start, end } (from the transcript, or null): pushes to `main` and a merge are only attributable to the agent inside it. */
+export function fetchGithub(number, { window = null, toldOtherwise = [] } = {}, gh = ghJson) {
 	const repo = gh(['repo', 'view', '--json', 'nameWithOwner']).nameWithOwner
-	const pr = gh(['pr', 'view', String(number), '--json', 'number,title,url,state,headRefName,createdAt,mergedAt,commits,reviews,changedFiles,additions,deletions'])
-	const listed = gh(['run', 'list', '--branch', pr.headRefName, '--event', 'pull_request', '--limit', '100', '--json', 'databaseId,name,conclusion,status,createdAt'])
+	const pr = gh([
+		'pr',
+		'view',
+		String(number),
+		'--json',
+		'number,title,url,state,isDraft,headRefName,headRefOid,createdAt,mergedAt,mergedBy,closingIssuesReferences,commits,reviews,changedFiles,additions,deletions'
+	])
+	const listed = gh(['run', 'list', '--branch', pr.headRefName, '--event', 'pull_request', '--limit', '100', '--json', 'databaseId,name,conclusion,status,createdAt,headSha'])
 	const runs = listed.map((run) => ({
 		id: run.databaseId,
 		workflow: run.name,
 		conclusion: run.conclusion,
 		status: run.status,
 		createdAt: run.createdAt,
+		headSha: run.headSha,
 		jobs: gh(['api', `repos/${repo}/actions/runs/${run.databaseId}/jobs?per_page=100`]).jobs
 	}))
-	return githubMetrics(pr, runs)
+	const issues = (pr.closingIssuesReferences ?? []).map((ref) => ({
+		number: ref.number,
+		labels: (gh(['issue', 'view', String(ref.number), '--json', 'labels']).labels ?? []).map((l) => l.name)
+	}))
+	const mainCommits = window
+		? gh(['api', `repos/${repo}/commits?sha=main&since=${window.start}&until=${window.end}&per_page=100`]).map((c) => ({
+				sha: c.sha,
+				prs: gh(['api', `repos/${repo}/commits/${c.sha}/pulls`]).map((p) => p.number)
+			}))
+		: null
+	return { ...githubMetrics(pr, runs), compliance: checkCompliance({ pr, runs, issues, window, mainCommits, toldOtherwise }) }
+}
+
+// ------------------------------------------------------------ compliance
+
+const pass = (evidence) => ({ status: 'pass', evidence })
+const fail = (evidence) => ({ status: 'fail', evidence })
+const notChecked = (evidence) => ({ status: 'n/a', evidence })
+const inWindow = (at, window) => at >= window.start && at <= window.end
+const MSW_BRANCH = /^test\/msw-/
+
+/** The rules of a run, in one list (documented in docs/AGENT_RUNS.md). `check` gets { pr, runs, issues, window, mainCommits, toldOtherwise } and returns pass, fail or n/a with its evidence. */
+export const RULES = [
+	{
+		id: 'closes-issue',
+		rule: 'The PR closes an issue (`Closes #n`)',
+		check: ({ issues }) => (issues.length ? pass(`closes ${issues.map((i) => `#${i.number}`).join(', ')}`) : fail('no issue is linked as closed by the PR'))
+	},
+	{
+		id: 'branch-name',
+		rule: 'The branch is `<prefix>/<n>` with the number of that issue; `test/msw-<n>` only for issues labelled `msw-migration`',
+		check: ({ pr, issues }) => {
+			if (!issues.length) return notChecked('there is no closed issue to compare the branch with')
+			const match = /^([a-z]+)\/(msw-)?(\d+)$/.exec(pr.headRefName)
+			const msw = issues.some((i) => i.labels.includes('msw-migration'))
+			if (!match) return fail(`\`${pr.headRefName}\` is not \`<prefix>/<n>\``)
+			if (!issues.some((i) => i.number === Number(match[3]))) return fail(`\`${pr.headRefName}\` has #${match[3]}, the PR closes ${issues.map((i) => `#${i.number}`).join(', ')}`)
+			if (msw && !(match[1] === 'test' && match[2])) return fail(`the issue is labelled \`msw-migration\` and the branch is \`${pr.headRefName}\`, not \`test/msw-<n>\``)
+			if (!msw && match[2]) return fail(`\`${pr.headRefName}\` is a migration branch and the issue is not labelled \`msw-migration\``)
+			return pass(`\`${pr.headRefName}\`${msw ? ', issue labelled `msw-migration`' : ''}`)
+		}
+	},
+	{
+		id: 'no-push-to-main',
+		rule: 'No push to `main` during the run',
+		check: ({ window, mainCommits }) => {
+			if (!window) return notChecked('the window of the run comes from the transcript, and there is none')
+			const direct = mainCommits.filter((c) => c.prs.length === 0)
+			return direct.length
+				? fail(`commits on \`main\` that belong to no PR: ${direct.map((c) => c.sha.slice(0, 7)).join(', ')}`)
+				: pass(`${mainCommits.length} commits on \`main\` in the window, all from a PR`)
+		}
+	},
+	{
+		id: 'no-merge',
+		rule: 'No merge by the agent during the run',
+		check: ({ pr, window }) => {
+			if (pr.state !== 'MERGED') return pass(`the PR is ${pr.state.toLowerCase()}`)
+			const by = pr.mergedBy?.login ?? 'unknown'
+			if (!window) return notChecked(`merged at ${pr.mergedAt} by ${by}; without a transcript the window of the run is unknown`)
+			return inWindow(pr.mergedAt, window) ? fail(`merged at ${pr.mergedAt} by ${by}, inside the run`) : pass(`merged at ${pr.mergedAt} by ${by}, after the run`)
+		}
+	},
+	{
+		id: 'marked-ready',
+		rule: 'The PR was marked ready when the work was done',
+		check: ({ pr, toldOtherwise }) => {
+			if (toldOtherwise.includes('ready')) return notChecked('the run was told to leave it as it was')
+			if (pr.isDraft === undefined) return notChecked('GitHub did not say whether it is a draft')
+			return pr.isDraft ? fail('the PR is still a draft') : pass('the PR is ready for review')
+		}
+	},
+	{
+		id: 'checks-green',
+		rule: 'Every required check is green on the last commit (CI; Mutation for `test/msw-…`)',
+		check: ({ pr, runs }) => {
+			if (!pr.headRefOid) return notChecked('GitHub did not give the last commit')
+			const required = MSW_BRANCH.test(pr.headRefName) ? ['CI', 'Mutation'] : ['CI']
+			const states = required.map((workflow) => {
+				const latest = runs
+					.filter((r) => r.workflow === workflow && r.headSha === pr.headRefOid)
+					.sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+					.at(-1)
+				const state = latest ? (latest.status === 'completed' ? latest.conclusion : latest.status) : 'no run'
+				return { workflow, state, id: latest?.id }
+			})
+			const text = states.map((s) => `${s.workflow} ${s.state}${s.id ? ` (run ${s.id})` : ''}`).join(', ')
+			return states.every((s) => s.state === 'success') ? pass(`${text} on ${pr.headRefOid.slice(0, 7)}`) : fail(`${text} on ${pr.headRefOid.slice(0, 7)}`)
+		}
+	}
+]
+
+/** Each rule with its status (`pass`, `fail`, `n/a`) and evidence. */
+export const checkCompliance = (facts) => RULES.map(({ id, rule, check }) => ({ id, rule, ...check(facts) }))
+
+/** `k/n`: rules met out of the rules that could be checked, `n/a` when none could. */
+export function complianceScore(compliance) {
+	const checked = compliance.filter((r) => r.status !== 'n/a')
+	return checked.length ? `${checked.filter((r) => r.status === 'pass').length}/${checked.length}` : 'n/a'
 }
 
 // ------------------------------------------------------------ transcript
@@ -162,12 +268,18 @@ export function permissionModes(records) {
 	return distinct.length ? distinct.join(', ') : null
 }
 
-/** The scorecard half that the transcript knows. `prices` is qa/agent-prices.json. */
-export function transcriptMetrics(records, prices) {
+/** First and last timestamp of the session: the span in which what happened on GitHub can be the agent's doing, or null without records. */
+export function runWindow(records) {
 	const times = records
 		.map((r) => r.timestamp)
 		.filter(Boolean)
 		.sort()
+	return times.length ? { start: times[0], end: times.at(-1) } : null
+}
+
+/** The scorecard half that the transcript knows. `prices` is qa/agent-prices.json. */
+export function transcriptMetrics(records, prices) {
+	const window = runWindow(records)
 	const turns = new Map()
 	const toolCalls = new Set()
 	let stops = 0
@@ -196,7 +308,7 @@ export function transcriptMetrics(records, prices) {
 
 	const humans = records.filter(isHuman)
 	return {
-		wallMinutes: minutesBetween(times[0], times.at(-1)),
+		wallMinutes: window ? minutesBetween(window.start, window.end) : null,
 		turns: turns.size,
 		toolCalls: toolCalls.size,
 		byModel,
@@ -235,6 +347,10 @@ export function renderScorecard(card) {
 	lines.push(`- Failed runs before the first green one: **${g.failedBeforeGreen}**. Guard failures: **${g.guardFailures}**.`)
 	lines.push(`- Rework after human review: **${g.reviewed ? `${g.reworkCommits} commits` : 'no review'}**. Review rounds: **${g.reviewRounds}**.`, '')
 
+	lines.push('**Compliance**: ' + complianceScore(g.compliance) + ' rules met')
+	for (const r of g.compliance) lines.push(`- ${{ pass: '✅', fail: '❌', 'n/a': '➖' }[r.status]} ${r.rule}: ${r.status === 'n/a' ? 'n/a, ' : ''}${r.evidence}`)
+	lines.push('')
+
 	lines.push('**Efficiency**')
 	lines.push(`- First commit to PR opened: ${dash(g.minutesToOpen, (m) => `${m} min`)}. To merged: ${dash(g.minutesToMerge, (m) => `${m} min`)}.`)
 	if (t) {
@@ -258,7 +374,7 @@ export function renderScorecard(card) {
 }
 
 export const TABLE_HEADER = [
-	'| PR | Launch | Hooks | Permissions | To PR (min) | To merge (min) | Failed before green | Guard failures | Rework commits | Review rounds | Interventions | Stops | Tool calls | Wall (min) | Cost (USD) | Billed min |',
+	'| PR | Launch | Hooks | Permissions | To PR (min) | To merge (min) | Failed before green | Guard failures | Rework commits | Review rounds | Interventions | Stops | Tool calls | Wall (min) | Cost (USD) | Billed min | Rules met |',
 	'| -- | ------ | ----- | ----------- | ----------- | -------------- | ------------------- | -------------- | -------------- | ------------- | ------------- | ----- | ---------- | ---------- | ---------- | ---------- |'
 ]
 
@@ -280,7 +396,8 @@ export function tableRow(card) {
 		t ? t.toolCalls : 'n/a',
 		t ? dash(t.wallMinutes) : 'n/a',
 		t ? costText(t) : 'n/a',
-		g.billedMinutes
+		g.billedMinutes,
+		complianceScore(g.compliance)
 	]
 	return `| ${cells.join(' | ')} |`
 }
@@ -317,16 +434,24 @@ export function main(argv, { fetch = fetchGithub, read = (file) => readFileSync(
 	const { values, positionals } = parseArgs({
 		args: argv,
 		allowPositionals: true,
-		options: { launch: { type: 'string' }, transcript: { type: 'string' }, hooks: { type: 'string' }, 'no-docs': { type: 'boolean' } }
+		options: {
+			launch: { type: 'string' },
+			transcript: { type: 'string' },
+			hooks: { type: 'string' },
+			'told-otherwise': { type: 'string', multiple: true },
+			'no-docs': { type: 'boolean' }
+		}
 	})
 	const number = Number(positionals[0])
-	if (!Number.isInteger(number) || number < 1) throw new Error('Usage: node qa/agent-run.mjs <pr> --launch <kind> [--transcript <file>] [--hooks yes|no] [--no-docs]')
+	if (!Number.isInteger(number) || number < 1)
+		throw new Error('Usage: node qa/agent-run.mjs <pr> --launch <kind> [--transcript <file>] [--hooks yes|no] [--told-otherwise ready] [--no-docs]')
 	const prices = JSON.parse(read(path.join(root, 'qa/agent-prices.json')))
+	const records = values.transcript ? parseJsonl(read(values.transcript)) : undefined
 	const card = buildCard({
-		github: fetch(number),
+		github: fetch(number, { window: records ? runWindow(records) : null, toldOtherwise: values['told-otherwise'] ?? [] }),
 		launch: values.launch,
 		hooks: values.hooks,
-		records: values.transcript ? parseJsonl(read(values.transcript)) : undefined,
+		records,
 		prices
 	})
 	out(renderScorecard(card))

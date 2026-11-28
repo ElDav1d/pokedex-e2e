@@ -65,7 +65,8 @@ The checks see scope, disabled tests, the `expect` count, the ratchet and every 
 - the warnings of the mutation compare (neutral changes and improvements);
 - whether the issue shows as "edited" by the agent;
 - whether the branch has the `test/msw-` prefix and the number of its issue, and the PR says `Closes #n`;
-- names of companies, clients or third-party code.
+- names of companies, clients or third-party code;
+- whether the Mutation run started by marking the PR ready has finished green: **do not merge a `test/msw-…` PR before it has**. The branch has no protection on this plan, so this checklist is the only gate. #33 was marked ready and merged 4 seconds later, so its safety-net full run (46148821847, 39 min, `identical`) ran after the merge and protected nothing.
 
 ## Not yet enforced
 
@@ -73,7 +74,7 @@ These rules are written but no check holds them yet (G6 to G9 in `docs/TECH_DEBT
 
 - **Page ownership.** The guard allows any `src/**/setupTests.ts`, so a new global setup passes, and nothing stops a test from importing another page's setup.
 - **`server.use()` inside `it()`.** Not detected.
-- **Branch number and `Closes #n`.** Nothing checks that they match.
+- **Branch number and `Closes #n`.** Nothing checks that they match before the merge; the scorecard of the run reports it afterwards (`docs/AGENT_RUNS.md`, Compliance).
 - **A scoped mutation run for helpers and setups.** A draft push that changes only test files (and maybe `qa/eslint-baseline.json`) mutates only what they cover; one that changes a helper, a mock or a setup is still a full run (about 48 billed minutes), because without page ownership (G6) it may reach any test.
 
 ## Which PRs
