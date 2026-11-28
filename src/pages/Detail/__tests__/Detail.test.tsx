@@ -3,6 +3,7 @@ import { expect, it } from 'vitest'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import Detail from '../Detail'
 import { clickTypeButton, clickEvolutionLink } from './helpers'
+import './detailSetup'
 
 const renderDetailPageWithRoute = (pokemonName: string) => {
 	const router = createMemoryRouter(
