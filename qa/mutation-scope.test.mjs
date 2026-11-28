@@ -88,6 +88,20 @@ test('any change that is not a test file is a full run: helpers, mocks, setups, 
 	}
 })
 
+test('qa/eslint-baseline.json next to test files keeps the scoped run, with the scope of the test files alone', () => {
+	const result = scope(modified('src/a/__tests__/A.test.ts', 'qa/eslint-baseline.json'))
+	assert.equal(result.full, false)
+	assert.deepEqual(result.files, ['src/a/A.ts', 'src/s/constants.ts'])
+	assert.deepEqual(result.tests, ['src/a/__tests__/A.test.ts'])
+})
+
+test('qa/eslint-baseline.json alone scopes to the files with static mutants, as a push with no test file does', () => {
+	const result = scope(modified('qa/eslint-baseline.json'))
+	assert.equal(result.full, false)
+	assert.deepEqual(result.files, ['src/s/constants.ts'])
+	assert.deepEqual(result.tests, [])
+})
+
 test('a PR that is not a draft is a full run, whatever changed', () => {
 	const result = scope(modified('src/a/__tests__/A.test.ts'), false)
 	assert.equal(result.full, true)

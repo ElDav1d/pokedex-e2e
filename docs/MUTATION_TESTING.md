@@ -76,14 +76,15 @@ Stryker's timeout for a mutant is the net time of its tests times `timeoutFactor
 
 `mutation.yml` runs on every PR from a `test/msw-*` branch: the settings check, one Stryker job, and `compare` against `qa/mutation-baseline.json`. The detail, and why the baseline, `stryker.config.mjs` and the workflows cannot change in those PRs, is in `docs/MIGRATION_GUARDS.md`.
 
-It is not in `ci.yml`, in the Stop gate or in any other PR. A full run is about 48 billed minutes per push; a draft that changes only test files gets a scoped run instead.
+It is not in `ci.yml`, in the Stop gate or in any other PR. A full run is about 48 billed minutes per push; a draft that changes only test files (and maybe `qa/eslint-baseline.json`) gets a scoped run instead.
 
 ### The scope of a push
 
 A migration does not change production code, so a mutant can only change state if a test that runs against it changed. Vitest isolates each test file, so a mutant that no changed test file covers keeps the state the baseline measured. `qa/mutation-scope.mjs` turns that into the list of files Stryker mutates:
 
 - **Only test files changed** (`*.test.*`, `*.spec.*`, in the PR's diff against the base branch): the production files whose mutants those tests cover, read from `qa/mutation-coverage.json`, plus the 13 files with **static mutants** (code that runs when a module loads, such as constants and the Redux store: Stryker runs every test against them, so any test may kill them). A renamed or split file counts by its old path, whose coverage the baseline recorded; a new test file adds nothing, since it cannot change what another file kills. A changed test file with no recorded coverage is a full run.
-- **Any other change** (helpers, `mocks.ts`, page setups, `src/setupTests.ts`, `src/mocks/**`, `package.json`, `qa/eslint-baseline.json`…): a full run. A helper or a setup reaches every test that imports it, and nothing checks which pages import what. A scope per page folder is safe only once page ownership is enforced (G6 in `docs/TECH_DEBT.md`).
+- **`qa/eslint-baseline.json`** is ignored: it holds only lint counts and cannot change which mutants die. With test files, the scope is theirs alone; on its own, the scope is the 13 files with static mutants, as for a push with no test file.
+- **Any other change** (helpers, `mocks.ts`, page setups, `src/setupTests.ts`, `src/mocks/**`, `package.json`…): a full run. A helper or a setup reaches every test that imports it, and nothing checks which pages import what. A scope per page folder is safe only once page ownership is enforced (G6 in `docs/TECH_DEBT.md`).
 - **Ready for review**: a full run on `ready_for_review` and on every push after it, the safety net until a real migration PR shows that the scoped and the full run give the same verdict.
 
 Why not Stryker's `--incremental`: it re-runs a mutant when its file or the tests that cover it change, and does not see a change in a setup, `mocks.ts` or a helper, which is most of what a migration changes.

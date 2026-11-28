@@ -4,6 +4,8 @@
 // - Only test files (`*.test.*`, `*.spec.*`) changed: the production files whose mutants those tests cover, plus the files
 //   with static mutants (code that runs when a module loads: Stryker runs every test against them, so any test may kill
 //   them). Vitest isolates each test file, so a mutant no changed test file covers keeps the state the baseline measured.
+// - qa/eslint-baseline.json is ignored: it holds only lint counts and cannot change which mutants die. A push that changes
+//   only it scopes to the files with static mutants, as a push with no test file does.
 // - Any other change (helpers, mocks.ts, setups, package.json…): a full run. Helpers and setups reach any test that imports
 //   them, and nothing checks which pages import what yet (G6 in docs/TECH_DEBT.md).
 // - A test file that changed and has no coverage recorded: a full run (its coverage is unknown). A new test file adds
@@ -49,14 +51,18 @@ export function coverageFromReport(report, meta = {}) {
 	}
 }
 
+/** Files that cannot change which mutants die, so they neither widen the scope nor force a full run. */
+export const IGNORED = ['qa/eslint-baseline.json']
+
 const full = (reason) => ({ full: true, reason, files: [], tests: [] })
 
 /**
  * The scope of one run. `changes` are entries { status, path } from `git diff --name-status --no-renames` against the base
  * branch (a rename reads as its old path deleted and its new path added: both count).
  */
-export function decideScope({ draft, changes, coverage }) {
+export function decideScope({ draft, changes: all, coverage }) {
 	if (!draft) return full('the PR is ready for review, the safety net of the scoped check')
+	const changes = all.filter(({ path: file }) => !IGNORED.includes(file))
 	const other = changes.find(({ path: file }) => !isTestFile(file))
 	if (other) return full(`${other.path} is not a test file: a helper, mock or setup may reach any test, and page ownership is not checked yet (G6)`)
 	const unknown = changes.find(({ status, path: file }) => status !== 'A' && !(file in coverage.tests))

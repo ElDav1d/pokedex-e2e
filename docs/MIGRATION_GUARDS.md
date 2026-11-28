@@ -74,7 +74,7 @@ These rules are written but no check holds them yet (G6 to G9 in `docs/TECH_DEBT
 - **Page ownership.** The guard allows any `src/**/setupTests.ts`, so a new global setup passes, and nothing stops a test from importing another page's setup.
 - **`server.use()` inside `it()`.** Not detected.
 - **Branch number and `Closes #n`.** Nothing checks that they match.
-- **A scoped mutation run for helpers and setups.** A draft push that changes only test files mutates only what they cover; one that changes a helper, a mock or a setup is still a full run (about 48 billed minutes), because without page ownership (G6) it may reach any test.
+- **A scoped mutation run for helpers and setups.** A draft push that changes only test files (and maybe `qa/eslint-baseline.json`) mutates only what they cover; one that changes a helper, a mock or a setup is still a full run (about 48 billed minutes), because without page ownership (G6) it may reach any test.
 
 ## Which PRs
 
@@ -132,11 +132,11 @@ In CI the guard that runs is the **base branch's copy** (`git show origin/main:q
 - **Then** a check of the settings: `node qa/mutation-compare.mjs settings qa/mutation-baseline.json --concurrency 2` fails in seconds if `coverageAnalysis`, `concurrency`, `timeoutFactor` or `timeoutMS` differ from what the baseline recorded in `meta.stryker`.
 - **Then** the scope: `node qa/mutation-scope.mjs decide qa/mutation-coverage.json --base origin/main --draft <true|false> --out reports/mutation/scope.json` reads the PR's diff against the base branch and decides which files Stryker mutates. The rule and its reasons are in `docs/MUTATION_TESTING.md` ("The scope of a push"); in short:
 
-  | The PR                                       | Stryker mutates                                                                            |
-  | -------------------------------------------- | ------------------------------------------------------------------------------------------ |
-  | is a draft and changes only `*.test.*` files | the production files whose mutants those tests cover, and the files with static mutants    |
-  | is a draft and changes anything else         | everything (full run): a helper, a mock or a setup may reach any test until G6 is enforced |
-  | is ready for review (and every push after)   | everything (full run): the safety net                                                      |
+  | The PR                                                                              | Stryker mutates                                                                            |
+  | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+  | is a draft and changes only `*.test.*` files (`qa/eslint-baseline.json` is ignored) | the production files whose mutants those tests cover, and the files with static mutants    |
+  | is a draft and changes anything else                                                | everything (full run): a helper, a mock or a setup may reach any test until G6 is enforced |
+  | is ready for review (and every push after)                                          | everything (full run): the safety net                                                      |
 
   The decision and its reason go to the job summary, and `scope.json` is uploaded with the report.
 
