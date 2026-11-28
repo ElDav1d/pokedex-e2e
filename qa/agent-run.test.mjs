@@ -7,6 +7,8 @@ import {
 	TABLE_END,
 	TABLE_START,
 	buildCard,
+	checkCompliance,
+	complianceScore,
 	fetchGithub,
 	githubMetrics,
 	hooksRan,
@@ -14,6 +16,7 @@ import {
 	parseJsonl,
 	renderScorecard,
 	requestCost,
+	runWindow,
 	tableRow,
 	transcriptMetrics,
 	upsertRow
@@ -135,10 +138,10 @@ test('fetchGithub asks gh for the PR, the runs of its branch and the jobs of eac
 		calls.push(args.join(' '))
 		if (args[0] === 'repo') return { nameWithOwner: 'o/r' }
 		if (args[0] === 'pr') return pr()
-		if (args[0] === 'run') return [{ databaseId: 11, name: 'CI', conclusion: 'success', status: 'completed', createdAt: '2026-01-01T10:11:00Z' }]
+		if (args[0] === 'run') return [{ databaseId: 11, name: 'CI', conclusion: 'success', status: 'completed', createdAt: '2026-01-01T10:11:00Z', headSha: 'abc' }]
 		return { jobs: [job('2026-01-01T10:11:00Z', '2026-01-01T10:12:00Z')] }
 	}
-	const g = fetchGithub(7, gh)
+	const g = fetchGithub(7, {}, gh)
 	assert.equal(g.runs[0].id, 11)
 	assert.ok(calls.some((c) => c.startsWith('run list --branch feat/a')))
 	assert.ok(calls.includes('api repos/o/r/actions/runs/11/jobs?per_page=100'))
@@ -289,7 +292,14 @@ test('parseJsonl skips blank lines', () => {
 
 // ------------------------------------------------------- card and output
 
-const github = githubMetrics(pr(), [run(1, 'CI', 'success', '2026-01-01T10:11:00Z', [job('2026-01-01T10:11:00Z', '2026-01-01T10:13:00Z')])])
+const github = {
+	...githubMetrics(pr(), [run(1, 'CI', 'success', '2026-01-01T10:11:00Z', [job('2026-01-01T10:11:00Z', '2026-01-01T10:13:00Z')])]),
+	compliance: [
+		{ id: 'a', rule: 'Rule a', status: 'pass', evidence: 'fine' },
+		{ id: 'b', rule: 'Rule b', status: 'fail', evidence: 'broken' },
+		{ id: 'c', rule: 'Rule c', status: 'n/a', evidence: 'no source' }
+	]
+}
 const records = [human('prompt', '2026-01-01T10:00:00Z'), assistant({ id: 'a', usage: { input_tokens: 1_000_000 }, content: [toolUse('t1')], at: '2026-01-01T10:30:00Z' })]
 const card = (overrides = {}) => buildCard({ github, launch: 'subagent', hooks: 'no', records, prices, ...overrides })
 
@@ -316,7 +326,8 @@ test('the scorecard says plainly when the hooks did not run and when there is no
 
 test('the row has one cell per column and links the PR', () => {
 	const row = tableRow(card())
-	assert.equal(row.split(' | ').length, 16)
+	assert.equal(row.split(' | ').length, 17)
+	assert.match(row, / \| 1\/2 \|$/)
 	assert.match(row, /^\| \[#7\]\(https:\/\/github.com\/o\/r\/pull\/7\) \| subagent \| no \|/)
 })
 
@@ -353,8 +364,10 @@ test('main prints the scorecard and writes the row, or leaves the docs alone wit
 	}
 	let printed = ''
 	let written
-	const deps = { fetch: () => github, read, write: (file, text) => (written = { file, text }), out: (text) => (printed += text) }
+	let fetched
+	const deps = { fetch: (number, options) => ((fetched = options), github), read, write: (file, text) => (written = { file, text }), out: (text) => (printed += text) }
 	main(['7', '--launch', 'subagent', '--transcript', 'run.jsonl', '--hooks', 'no'], deps)
+	assert.deepEqual(fetched, { window: { start: '2026-01-01T10:00:00Z', end: '2026-01-01T10:30:00Z' }, toldOtherwise: [] })
 	assert.match(printed, /Agent run scorecard: PR #7/)
 	assert.ok(written.file.endsWith(path.join('docs', 'AGENT_RUNS.md')))
 	assert.match(written.text, /\[#7\]/)
@@ -362,4 +375,116 @@ test('main prints the scorecard and writes the row, or leaves the docs alone wit
 	main(['7', '--launch', 'subagent', '--hooks', 'no', '--no-docs'], deps)
 	assert.equal(written, undefined)
 	assert.throws(() => main(['x', '--launch', 'subagent'], deps), /Usage/)
+})
+
+// ------------------------------------------------------------ compliance
+
+const facts = (overrides = {}) => ({
+	pr: pr({ headRefName: 'qa/9', isDraft: false, headRefOid: 'abcdef123', mergedBy: { login: 'human' } }),
+	runs: [{ id: 5, workflow: 'CI', status: 'completed', conclusion: 'success', createdAt: '2026-01-01T10:11:00Z', headSha: 'abcdef123' }],
+	issues: [{ number: 9, labels: [] }],
+	window: { start: '2026-01-01T10:00:00Z', end: '2026-01-01T11:00:00Z' },
+	mainCommits: [{ sha: '1234567890', prs: [7] }],
+	toldOtherwise: [],
+	...overrides
+})
+const status = (overrides, id) => checkCompliance(facts(overrides)).find((r) => r.id === id).status
+
+test('a compliant run meets every rule', () => {
+	const compliance = checkCompliance(facts())
+	assert.deepEqual(
+		compliance.map((r) => r.status),
+		['pass', 'pass', 'pass', 'pass', 'pass', 'pass']
+	)
+	assert.equal(complianceScore(compliance), '6/6')
+})
+
+test('the PR must close an issue, and the branch carries its number', () => {
+	assert.equal(status({ issues: [] }, 'closes-issue'), 'fail')
+	assert.equal(status({ issues: [] }, 'branch-name'), 'n/a')
+	assert.equal(status({ issues: [{ number: 10, labels: [] }] }, 'branch-name'), 'fail')
+	assert.equal(status({ pr: pr({ headRefName: 'qa-9' }) }, 'branch-name'), 'fail')
+	assert.equal(status({ pr: pr({ headRefName: 'feat/9' }) }, 'branch-name'), 'pass')
+})
+
+test('test/msw-<n> is for issues labelled msw-migration and only for them', () => {
+	const msw = [{ number: 9, labels: ['msw-migration'] }]
+	assert.equal(status({ pr: pr({ headRefName: 'test/msw-9' }), issues: msw }, 'branch-name'), 'pass')
+	assert.equal(status({ pr: pr({ headRefName: 'test/9' }), issues: msw }, 'branch-name'), 'fail')
+	assert.equal(status({ pr: pr({ headRefName: 'qa/9' }), issues: msw }, 'branch-name'), 'fail')
+	assert.equal(status({ pr: pr({ headRefName: 'test/msw-9' }) }, 'branch-name'), 'fail')
+})
+
+test('a commit on main that belongs to no PR inside the window is a push to main; without a window it cannot be told', () => {
+	const direct = [{ sha: 'deadbeef00', prs: [] }]
+	assert.equal(status({ mainCommits: direct }, 'no-push-to-main'), 'fail')
+	assert.match(checkCompliance(facts({ mainCommits: direct })).find((r) => r.id === 'no-push-to-main').evidence, /deadbee/)
+	assert.equal(status({ window: null, mainCommits: null }, 'no-push-to-main'), 'n/a')
+})
+
+test("a merge inside the window of the run is the agent's, after it is not, an open PR was not merged", () => {
+	assert.equal(status({ pr: { ...facts().pr, mergedAt: '2026-01-01T10:30:00Z' } }, 'no-merge'), 'fail')
+	assert.equal(status({}, 'no-merge'), 'pass')
+	assert.equal(status({ pr: { ...facts().pr, state: 'OPEN', mergedAt: null } }, 'no-merge'), 'pass')
+	assert.equal(status({ window: null }, 'no-merge'), 'n/a')
+})
+
+test('a PR still a draft was not marked ready, unless the run was told to leave it', () => {
+	const draft = { ...facts().pr, isDraft: true }
+	assert.equal(status({ pr: draft }, 'marked-ready'), 'fail')
+	assert.equal(status({ pr: draft, toldOtherwise: ['ready'] }, 'marked-ready'), 'n/a')
+})
+
+test('checks are read on the last commit only, the latest run of each required workflow', () => {
+	const ci = (id, conclusion, createdAt, headSha = 'abcdef123') => ({ id, workflow: 'CI', status: 'completed', conclusion, createdAt, headSha })
+	assert.equal(status({ runs: [ci(1, 'success', '2026-01-01T10:00:00Z'), ci(2, 'failure', '2026-01-01T10:20:00Z')] }, 'checks-green'), 'fail')
+	assert.equal(status({ runs: [ci(1, 'failure', '2026-01-01T10:00:00Z'), ci(2, 'success', '2026-01-01T10:20:00Z')] }, 'checks-green'), 'pass')
+	assert.equal(status({ runs: [ci(1, 'success', '2026-01-01T10:00:00Z', 'older')] }, 'checks-green'), 'fail')
+	assert.equal(status({ runs: [{ ...ci(1, null, '2026-01-01T10:00:00Z'), status: 'in_progress' }] }, 'checks-green'), 'fail')
+})
+
+test('a migration branch also needs Mutation green', () => {
+	const runs = facts().runs
+	const migration = pr({ headRefName: 'test/msw-9', isDraft: false, headRefOid: 'abcdef123' })
+	assert.equal(status({ pr: migration, runs }, 'checks-green'), 'fail')
+	const mutation = { id: 6, workflow: 'Mutation', status: 'completed', conclusion: 'success', createdAt: '2026-01-01T10:12:00Z', headSha: 'abcdef123' }
+	assert.equal(status({ pr: migration, runs: [...runs, mutation] }, 'checks-green'), 'pass')
+})
+
+test('the score counts the rules that could be checked, n/a is not a pass', () => {
+	assert.equal(complianceScore([{ status: 'pass' }, { status: 'fail' }, { status: 'n/a' }]), '1/2')
+	assert.equal(complianceScore([{ status: 'n/a' }]), 'n/a')
+})
+
+test('the scorecard lists each rule with its mark and evidence', () => {
+	const text = renderScorecard(card())
+	assert.match(text, /\*\*Compliance\*\*: 1\/2 rules met/)
+	assert.match(text, /✅ Rule a: fine/)
+	assert.match(text, /❌ Rule b: broken/)
+	assert.match(text, /➖ Rule c: n\/a, no source/)
+})
+
+test('the window of a run is its first and last timestamp', () => {
+	assert.deepEqual(runWindow(records), { start: '2026-01-01T10:00:00Z', end: '2026-01-01T10:30:00Z' })
+	assert.equal(runWindow([]), null)
+})
+
+test('fetchGithub reads the issues the PR closes, and the commits of main only when there is a window', () => {
+	const calls = []
+	const gh = (args) => {
+		calls.push(args.join(' '))
+		if (args[0] === 'repo') return { nameWithOwner: 'o/r' }
+		if (args[0] === 'pr') return pr({ headRefName: 'qa/9', isDraft: false, headRefOid: 'abc', closingIssuesReferences: [{ number: 9 }] })
+		if (args[0] === 'issue') return { labels: [{ name: 'msw-migration' }] }
+		if (args[0] === 'run') return []
+		if (args[1].includes('/pulls')) return []
+		return [{ sha: 'deadbeef' }]
+	}
+	const without = fetchGithub(7, {}, gh)
+	assert.ok(!calls.some((c) => c.includes('commits?sha=main')))
+	assert.equal(without.compliance.find((r) => r.id === 'no-push-to-main').status, 'n/a')
+	assert.equal(without.compliance.find((r) => r.id === 'branch-name').status, 'fail')
+	const withWindow = fetchGithub(7, { window: { start: 'S', end: 'E' } }, gh)
+	assert.ok(calls.includes('api repos/o/r/commits?sha=main&since=S&until=E&per_page=100'))
+	assert.equal(withWindow.compliance.find((r) => r.id === 'no-push-to-main').status, 'fail')
 })
