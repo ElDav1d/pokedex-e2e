@@ -5,6 +5,7 @@ import { Provider } from 'react-redux'
 import Home from '../Home'
 import { store } from '../../../shared/infrastructure/redux/store'
 import { clickSortByHeightCheckbox } from './helpers'
+import './homeSetup'
 
 it('sorts pokemon list by height when checkbox is clicked', async () => {
 	render(

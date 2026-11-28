@@ -5,6 +5,7 @@ import { Provider } from 'react-redux'
 import Home from '../Home'
 import { store } from '../../../shared/infrastructure/redux/store'
 import { typeInNameFilter } from './helpers'
+import './homeSetup'
 
 it('renders only matching pokemons when user types complete name in name filter', async () => {
 	render(

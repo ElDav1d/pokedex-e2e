@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { Provider } from 'react-redux'
 import Home from '../Home'
 import { store } from '../../../shared/infrastructure/redux/store'
+import './homeSetup'
 
 beforeEach(() => {
 	// Suppress console.error for these tests since we're testing error states

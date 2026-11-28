@@ -5,6 +5,7 @@ import { Provider } from 'react-redux'
 import Home from '../Home'
 import { store } from '../../../shared/infrastructure/redux/store'
 import { clickButtonFireType } from './helpers'
+import './homeSetup'
 
 beforeEach(() => {
 	vi.spyOn(console, 'error').mockImplementation(() => {})
