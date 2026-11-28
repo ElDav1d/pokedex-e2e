@@ -35,7 +35,7 @@ export function githubMetrics(pr, runs) {
 	const own = runs.filter((r) => (!firstCommitAt || r.createdAt >= firstCommitAt) && (!pr.mergedAt || r.createdAt <= pr.mergedAt))
 	const detailed = own
 		.map((run) => {
-			const jobs = run.jobs.filter((j) => j.started_at && j.completed_at)
+			const jobs = run.jobs.filter((j) => j.started_at && j.completed_at && j.conclusion !== 'skipped')
 			const start = jobs.map((j) => j.started_at).sort()[0]
 			const end = jobs
 				.map((j) => j.completed_at)
@@ -155,6 +155,13 @@ export function hooksRan(records) {
 	return records.some((r) => (r.type === 'system' || r.type === 'attachment') && /hook/i.test(r.subtype ?? r.attachment?.type ?? '') && JSON.stringify(r).includes('qa/hooks/'))
 }
 
+/** Permission modes the session ran in, in order of appearance (`auto`, `default`…), or null when the transcript does not record them. */
+export function permissionModes(records) {
+	const modes = records.map((r) => (r.type === 'permission-mode' ? r.permissionMode : r.type === 'user' ? r.permissionMode : undefined)).filter(Boolean)
+	const distinct = [...new Set(modes)]
+	return distinct.length ? distinct.join(', ') : null
+}
+
 /** The scorecard half that the transcript knows. `prices` is qa/agent-prices.json. */
 export function transcriptMetrics(records, prices) {
 	const times = records
@@ -197,7 +204,8 @@ export function transcriptMetrics(records, prices) {
 		unpricedModels: [...unpriced].sort(),
 		interventions: Math.max(0, humans.length - 1),
 		stops,
-		hooksRan: hooksRan(records)
+		hooksRan: hooksRan(records),
+		permissionMode: permissionModes(records)
 	}
 }
 
@@ -213,6 +221,11 @@ export function renderScorecard(card) {
 	const lines = [`## Agent run scorecard: PR #${g.number}`, '']
 	lines.push(
 		`**Launch:** ${card.launch}. **This repo's agent hooks ${card.hooks ? 'ran' : 'did not run'}**${card.hooks ? '' : ': the checks were not enforced while the agent worked, so the numbers are not comparable with a session started in this repo'}.`,
+		''
+	)
+
+	lines.push(
+		`**Permission mode:** ${t ? dash(t.permissionMode) : 'n/a'}${t && t.permissionMode === null ? ' (the transcript does not record it)' : ''}. Interventions are not comparable between modes: in \`auto\` or \`bypassPermissions\` nothing waits for a human approval.`,
 		''
 	)
 
@@ -245,8 +258,8 @@ export function renderScorecard(card) {
 }
 
 export const TABLE_HEADER = [
-	'| PR | Launch | Hooks | To PR (min) | To merge (min) | Failed before green | Guard failures | Rework commits | Review rounds | Interventions | Stops | Tool calls | Wall (min) | Cost (USD) | Billed min |',
-	'| -- | ------ | ----- | ----------- | -------------- | ------------------- | -------------- | -------------- | ------------- | ------------- | ----- | ---------- | ---------- | ---------- | ---------- |'
+	'| PR | Launch | Hooks | Permissions | To PR (min) | To merge (min) | Failed before green | Guard failures | Rework commits | Review rounds | Interventions | Stops | Tool calls | Wall (min) | Cost (USD) | Billed min |',
+	'| -- | ------ | ----- | ----------- | ----------- | -------------- | ------------------- | -------------- | -------------- | ------------- | ------------- | ----- | ---------- | ---------- | ---------- | ---------- |'
 ]
 
 export function tableRow(card) {
@@ -255,6 +268,7 @@ export function tableRow(card) {
 		`[#${g.number}](${g.url})`,
 		card.launch,
 		card.hooks ? 'yes' : 'no',
+		t ? dash(t.permissionMode) : 'n/a',
 		dash(g.minutesToOpen),
 		dash(g.minutesToMerge),
 		g.failedBeforeGreen,

@@ -75,6 +75,15 @@ test('billed minutes round each job up, a run of two jobs bills both', () => {
 	assert.equal(g.runs[0].minutes, 2)
 })
 
+test('a skipped job bills nothing and does not count in the duration', () => {
+	const skipped = { ...job('2026-01-01T10:11:00Z', '2026-01-01T10:11:00Z'), conclusion: 'skipped' }
+	const g = githubMetrics(pr(), [run(1, 'Mutation', 'skipped', '2026-01-01T10:11:00Z', [skipped])])
+	assert.equal(g.billedMinutes, 0)
+	assert.equal(g.runs[0].minutes, null)
+	const mixed = githubMetrics(pr(), [run(2, 'CI', 'success', '2026-01-01T10:11:00Z', [skipped, { ...job('2026-01-01T10:11:00Z', '2026-01-01T10:12:00Z'), conclusion: 'success' }])])
+	assert.equal(mixed.billedMinutes, 1)
+})
+
 test('a guard failure is a failed step named like the guard, in any run', () => {
 	const failedGuard = [job('2026-01-01T10:11:00Z', '2026-01-01T10:12:00Z', [{ name: 'Migration guard', conclusion: 'failure' }])]
 	const passedGuard = [
@@ -225,6 +234,31 @@ test('a session with one prompt has no interventions, and a session without any 
 	assert.equal(transcriptMetrics([], prices).interventions, 0)
 })
 
+test('the permission modes are read in order of appearance, without repeats, and are null when not recorded', () => {
+	assert.equal(
+		transcriptMetrics(
+			[
+				{ type: 'permission-mode', permissionMode: 'default' },
+				{ type: 'permission-mode', permissionMode: 'auto' },
+				{ type: 'permission-mode', permissionMode: 'auto' }
+			],
+			prices
+		).permissionMode,
+		'default, auto'
+	)
+	assert.equal(transcriptMetrics([human('prompt', undefined, { permissionMode: 'plan' })], prices).permissionMode, 'plan')
+	assert.equal(transcriptMetrics([human('prompt')], prices).permissionMode, null)
+})
+
+test('the scorecard and the row show the permission mode, n/a without a transcript', () => {
+	const auto = card({ records: [...records, { type: 'permission-mode', permissionMode: 'auto' }] })
+	assert.match(renderScorecard(auto), /\*\*Permission mode:\*\* auto\./)
+	assert.match(tableRow(auto), /\| no \| auto \|/)
+	assert.match(renderScorecard(card()), /Permission mode:\*\* n\/a \(the transcript does not record it\)/)
+	assert.match(renderScorecard(card({ records: undefined })), /Permission mode:\*\* n\/a\./)
+	assert.match(tableRow(card({ records: undefined })), /\| no \| n\/a \| /)
+})
+
 test('stops are the calls to AskUserQuestion', () => {
 	const t = transcriptMetrics(
 		[assistant({ id: 'a', content: [toolUse('t1', 'AskUserQuestion'), toolUse('t2')] }), assistant({ id: 'b', content: [toolUse('t3', 'AskUserQuestion')] })],
@@ -274,7 +308,7 @@ test('the scorecard says plainly when the hooks did not run and when there is no
 	const withHooks = renderScorecard(card({ hooks: 'yes' }))
 	const without = renderScorecard(card({ records: undefined }))
 	assert.match(renderScorecard(card()), /did not run/)
-	assert.doesNotMatch(withHooks, /not comparable/)
+	assert.doesNotMatch(withHooks, /not comparable with a session started in this repo/)
 	assert.match(without, /n\/a \(no transcript\)/)
 	assert.match(withHooks, /Cost at list price: \*\*\$2\.00\*\*/)
 	assert.match(withHooks, /CI run 1: success, 2 min, 2 billed min/)
@@ -282,7 +316,7 @@ test('the scorecard says plainly when the hooks did not run and when there is no
 
 test('the row has one cell per column and links the PR', () => {
 	const row = tableRow(card())
-	assert.equal(row.split(' | ').length, 15)
+	assert.equal(row.split(' | ').length, 16)
 	assert.match(row, /^\| \[#7\]\(https:\/\/github.com\/o\/r\/pull\/7\) \| subagent \| no \|/)
 })
 

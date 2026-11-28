@@ -14,10 +14,10 @@ Tests: `qa/agent-run.test.mjs`, run by `pnpm qa:test`. Prices: `qa/agent-prices.
 
 <!-- prettier-ignore-start -->
 <!-- agent-runs:start -->
-| PR | Launch | Hooks | To PR (min) | To merge (min) | Failed before green | Guard failures | Rework commits | Review rounds | Interventions | Stops | Tool calls | Wall (min) | Cost (USD) | Billed min |
-| -- | ------ | ----- | ----------- | -------------- | ------------------- | -------------- | -------------- | ------------- | ------------- | ----- | ---------- | ---------- | ---------- | ---------- |
-| [#33](https://github.com/ElDav1d/pokedex-e2e/pull/33) | subagent | no | 0 | 67 | 0 | 0 | n/a | 0 | 0 | 0 | 24 | 53 | $0.69 | 54 |
-| [#25](https://github.com/ElDav1d/pokedex-e2e/pull/25) | subagent | no | 0 | 1315 | 0 | 0 | n/a | 0 | 0 | 0 | 12 | 5 | $0.22 | 42 |
+| PR | Launch | Hooks | Permissions | To PR (min) | To merge (min) | Failed before green | Guard failures | Rework commits | Review rounds | Interventions | Stops | Tool calls | Wall (min) | Cost (USD) | Billed min |
+| -- | ------ | ----- | ----------- | ----------- | -------------- | ------------------- | -------------- | -------------- | ------------- | ------------- | ----- | ---------- | ---------- | ---------- | ---------- |
+| [#33](https://github.com/ElDav1d/pokedex-e2e/pull/33) | subagent | no | n/a | 0 | 67 | 0 | 0 | n/a | 0 | 0 | 0 | 24 | 53 | $0.69 | 94 |
+| [#25](https://github.com/ElDav1d/pokedex-e2e/pull/25) | subagent | no | n/a | 0 | 1315 | 0 | 0 | n/a | 0 | 0 | 0 | 12 | 5 | $0.22 | 42 |
 <!-- agent-runs:end -->
 <!-- prettier-ignore-end -->
 
@@ -36,18 +36,20 @@ Always recorded, because the numbers of different launches are not comparable.
 
 **Hooks:** `yes` when this repo's agent hooks (`docs/AGENT_HOOKS.md`) ran. A subagent launched from a session in another directory does not load this repo's `.claude/settings.json`, so its checks were not enforced and its numbers are not comparable with a session started here. With a transcript the script reads it from the hook records (`--hooks` overrides it); without one the flag is required.
 
+**Permissions:** the permission mode(s) the session ran in (`default`, `acceptEdits`, `auto`, `bypassPermissions`, `plan`), read from the `permission-mode` records of the transcript, in order of appearance. In `auto` or `bypassPermissions` nothing waits for a human approval, so its interventions are not comparable with a session where every permission was approved by hand. `n/a` without a transcript, or when the transcript records none (subagent transcripts do not).
+
 ## Metrics
 
 **From GitHub (always available, by PR number)**
 
-| Column              | Meaning                                                                                                                                                     |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| To PR, To merge     | Minutes from the first commit to the PR opened and to merged. To merge includes the wait for the human review                                               |
-| Failed before green | CI and Mutation runs of the PR with a failed conclusion (`failure`, `timed_out`) before the first success of the same workflow. Cancelled runs do not count |
-| Guard failures      | Runs where a step named like `Migration guard` failed (`docs/MIGRATION_GUARDS.md`)                                                                          |
-| Rework commits      | Commits pushed after the first submitted review. `n/a` when there is no review                                                                              |
-| Review rounds       | Submitted reviews that are not an approval                                                                                                                  |
-| Billed min          | Each job of each run of the PR rounded up to the minute, then summed. It is what GitHub bills at the standard rate; a public repo is not invoiced           |
+| Column              | Meaning                                                                                                                                                                                                                     |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| To PR, To merge     | Minutes from the first commit to the PR opened and to merged. To merge includes the wait for the human review                                                                                                               |
+| Failed before green | CI and Mutation runs of the PR with a failed conclusion (`failure`, `timed_out`) before the first success of the same workflow. Cancelled runs do not count                                                                 |
+| Guard failures      | Runs where a step named like `Migration guard` failed (`docs/MIGRATION_GUARDS.md`)                                                                                                                                          |
+| Rework commits      | Commits pushed after the first submitted review. `n/a` when there is no review                                                                                                                                              |
+| Review rounds       | Submitted reviews that are not an approval                                                                                                                                                                                  |
+| Billed min          | Each job that ran, of each run of the PR, rounded up to the minute, then summed; skipped jobs bill nothing. It is the standard-rate usage, not the invoice: what is actually charged depends on the plan's included minutes |
 
 **From the session transcript (optional)**
 
