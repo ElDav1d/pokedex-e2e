@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react'
 import { vi, it, expect, beforeEach, afterEach } from 'vitest'
 import usePokemonList from '../usePokemonList'
-import { testData } from './setupTests'
+import { createPokemonListFixtures } from './pokemonListFixtures'
 import * as reduxHooks from '../../../../../../shared/infrastructure/redux/hooks'
 
 beforeEach(() => {
@@ -13,7 +13,9 @@ afterEach(() => {
 })
 
 it('returns full list when filterByName is empty', async () => {
-	const { result } = renderHook(() => usePokemonList('grass', testData.mockRepository!, { filterByName: '' }))
+	const { repository } = createPokemonListFixtures()
+
+	const { result } = renderHook(() => usePokemonList('grass', repository, { filterByName: '' }))
 
 	await waitFor(() => {
 		expect(result.current.pokemonList).toHaveLength(3)
@@ -21,7 +23,9 @@ it('returns full list when filterByName is empty', async () => {
 })
 
 it('returns only matching pokemons when filterByName is provided', async () => {
-	const { result } = renderHook(() => usePokemonList('grass', testData.mockRepository!, { filterByName: 'bulbasaur' }))
+	const { repository } = createPokemonListFixtures()
+
+	const { result } = renderHook(() => usePokemonList('grass', repository, { filterByName: 'bulbasaur' }))
 
 	await waitFor(() => {
 		expect(result.current.pokemonList).toHaveLength(1)
@@ -30,7 +34,9 @@ it('returns only matching pokemons when filterByName is provided', async () => {
 })
 
 it('filters case-insensitively', async () => {
-	const { result } = renderHook(() => usePokemonList('grass', testData.mockRepository!, { filterByName: 'SAUR' }))
+	const { repository } = createPokemonListFixtures()
+
+	const { result } = renderHook(() => usePokemonList('grass', repository, { filterByName: 'SAUR' }))
 
 	await waitFor(() => {
 		expect(result.current.pokemonList).toHaveLength(3)
@@ -41,7 +47,9 @@ it('filters case-insensitively', async () => {
 })
 
 it('returns empty list when no pokemon matches the filter', async () => {
-	const { result } = renderHook(() => usePokemonList('grass', testData.mockRepository!, { filterByName: 'pikachu' }))
+	const { repository } = createPokemonListFixtures()
+
+	const { result } = renderHook(() => usePokemonList('grass', repository, { filterByName: 'pikachu' }))
 
 	await waitFor(() => {
 		expect(result.current.isLoading).toBe(false)
@@ -51,7 +59,9 @@ it('returns empty list when no pokemon matches the filter', async () => {
 })
 
 it('updates filtered list after debounce when filterByName changes', async () => {
-	const { result, rerender } = renderHook(({ filter }: { filter: string }) => usePokemonList('grass', testData.mockRepository!, { filterByName: filter }), {
+	const { repository } = createPokemonListFixtures()
+
+	const { result, rerender } = renderHook(({ filter }: { filter: string }) => usePokemonList('grass', repository, { filterByName: filter }), {
 		initialProps: { filter: '' }
 	})
 

@@ -1,10 +1,9 @@
 {
-  "total": 55,
+  "total": 54,
   "files": {
     "src/features/pokemon-detail/application/view-models/__tests__/PokemonsByTypeViewModel.test.ts": 1,
     "src/features/pokemon-detail/infrastructure/d3/__tests__/renderStatsChart.test.ts": 13,
     "src/features/pokemon-list/infrastructure/http/__tests__/HttpPokemonRepository.test.ts": 8,
-    "src/features/pokemon-list/infrastructure/react/hooks/__tests__/setupTests.ts": 1,
     "src/features/select-pokemon-type/infrastructure/http/__tests__/HttpPokemonTypesRepository.test.ts": 4,
     "src/pages/Detail/__tests__/detailSetup.ts": 9,
     "src/pages/Home/__tests__/setupTests.ts": 11,
