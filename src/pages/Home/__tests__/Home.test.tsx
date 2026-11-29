@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { Provider } from 'react-redux'
 import Home from '../Home'
 import { store } from '../../../shared/infrastructure/redux/store'
+import './homeSetup'
 
 it('renders the initial elements', async () => {
 	render(

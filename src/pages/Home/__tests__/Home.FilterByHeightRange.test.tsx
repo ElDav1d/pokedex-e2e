@@ -5,6 +5,7 @@ import { Provider } from 'react-redux'
 import Home from '../Home'
 import { store } from '../../../shared/infrastructure/redux/store'
 import { typeInMinHeightFilter, typeInMaxHeightFilter } from './helpers'
+import './homeSetup'
 
 // Normal type pokemon: pidgey h:3, pidgeotto h:11, pidgeot h:15
 
