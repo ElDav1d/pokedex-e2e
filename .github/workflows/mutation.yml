@@ -6,6 +6,7 @@ name: Mutation
 # - pull_request from a `test/msw-*` branch (the migration PRs, docs/MIGRATION_GUARDS.md): one job, compared with
 #   qa/mutation-baseline.json. A draft whose only changes are test files mutates only the files those tests cover
 #   (qa/mutation-scope.mjs); anything else, and every push once the PR is ready, is a full run. Any other PR does not start it.
+#   The one run that is skipped: marking ready a draft whose last Mutation run was a full run, green, on the same commit.
 on:
   workflow_dispatch:
   pull_request:
@@ -15,6 +16,8 @@ on:
 
 permissions:
   contents: read
+  # ready_for_review reads the last run of the draft and its scope.json (gh api, gh run download)
+  actions: read
 
 # A second dispatch on the same ref while a run is going would double the billed minutes
 concurrency:
@@ -74,19 +77,39 @@ jobs:
         if: github.event_name == 'pull_request'
         run: node qa/mutation-compare.mjs settings qa/mutation-baseline.json --concurrency "$STRYKER_CONCURRENCY"
 
+      # Only when a draft is marked ready: the last Mutation run of this branch (not this one) and, from its artifact, whether
+      # it was a full run. The Scope step skips the safety-net run if it was a full run, green, on this same commit. A missing
+      # artifact (expired, or the run never uploaded it) reads as not a full run: the safety net runs, as before.
+      - name: Last run of the draft
+        if: github.event_name == 'pull_request' && github.event.action == 'ready_for_review'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          mkdir -p reports/previous
+          gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/mutation.yml/runs" -f event=pull_request -f branch="$HEAD_REF" -f per_page=20 > reports/previous/runs.json
+          node qa/mutation-scope.mjs last-run reports/previous/runs.json --run-id "$GITHUB_RUN_ID" --out reports/previous/previous.json
+          previous_id=$(node -p "(require('./reports/previous/previous.json') ?? {}).id ?? ''")
+          if [ -n "$previous_id" ]; then
+            gh run download "$previous_id" --name mutation-1 --dir reports/previous || echo "No scope.json to read from run $previous_id"
+          fi
+
       # Which files Stryker mutates in this push, from the coverage the baseline measured (qa/mutation-coverage.json). The
       # diff is the PR's (the checkout is the merge commit, compared with the base branch); renames count by both paths.
+      # The stale and settings checks above ran in any case: a skipped safety net still checks them.
       - name: Scope
         id: scope
         if: github.event_name == 'pull_request'
         run: |
           git fetch --no-tags --depth=1 origin "$GITHUB_BASE_REF"
           mkdir -p reports/mutation
-          node qa/mutation-scope.mjs decide qa/mutation-coverage.json --base "origin/$GITHUB_BASE_REF" --draft "${{ github.event.pull_request.draft }}" --out reports/mutation/scope.json
+          node qa/mutation-scope.mjs decide qa/mutation-coverage.json --base "origin/$GITHUB_BASE_REF" --draft "${{ github.event.pull_request.draft }}" --sha "${{ github.event.pull_request.head.sha }}" --previous reports/previous/previous.json --previous-scope reports/previous/scope.json --out reports/mutation/scope.json
           echo "mutate=$(node -p "require('./reports/mutation/scope.json').files.join(',')")" >> "$GITHUB_OUTPUT"
-          echo "### Mutation scope: $(node -p "const s = require('./reports/mutation/scope.json'); (s.full ? 'full run' : s.files.length + ' files') + ' (' + s.reason + ')'")" >> "$GITHUB_STEP_SUMMARY"
+          echo "skip=$(node -p "require('./reports/mutation/scope.json').skip === true")" >> "$GITHUB_OUTPUT"
+          echo "### Mutation scope: $(node -p "const s = require('./reports/mutation/scope.json'); (s.skip ? 'skipped' : s.full ? 'full run' : s.files.length + ' files') + ' (' + s.reason + ')'")" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Stryker
+        if: steps.scope.outputs.skip != 'true'
         env:
           MUTATE: ${{ steps.scope.outputs.mutate }}
         run: |
@@ -112,7 +135,7 @@ jobs:
       # baseline (a mutant that appears or disappears: production code changed, which a migration must not do). A scoped run
       # compares only the files it mutated.
       - name: Compare with the baseline
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.scope.outputs.skip != 'true'
         run: |
           status=0
           node qa/mutation-compare.mjs compare qa/mutation-baseline.json reports/mutation/mutation.json --scope reports/mutation/scope.json > compare.txt 2>&1 || status=$?
