@@ -30,6 +30,7 @@ Coverage and score measure different things. Coverage says which lines run durin
 - `node qa/mutation-compare.mjs baseline <report> <out> --meta <json>` writes a baseline: the summary per file and the state of every mutant. Only the states: the coverage goes in its own file.
 - `node qa/mutation-scope.mjs coverage <report> <out> --meta <json>` writes `qa/mutation-coverage.json` from **the same report** as the baseline: per test file, the production files its tests cover, and the files with static mutants. Measure the baseline again and both are written again, or the scope of a push follows a coverage that no longer matches the states (`pnpm qa:test` fails if their `meta.commit` differ).
 - `node qa/mutation-scope.mjs decide <coverage> --base <ref> --draft <true|false> --out <scope.json>` decides the scope of a push (below), and `compare … --scope <scope.json>` compares only the files in it.
+- `node qa/mutation-scope.mjs last-run <workflow_runs.json> --run-id <n> --out <previous.json>` picks, from the Actions API's list of runs of the branch, the last one that is not run `n`. With `decide … --previous <previous.json> --previous-scope <scope.json> --sha <head commit>` it lets a ready PR skip the safety net (below). The workflow only passes them on `ready_for_review`.
 
 ## Baseline (2026-11-12)
 
@@ -76,7 +77,7 @@ Stryker's timeout for a mutant is the net time of its tests times `timeoutFactor
 
 `mutation.yml` runs on every PR from a `test/msw-*` branch: the settings check, one Stryker job, and `compare` against `qa/mutation-baseline.json`. The detail, and why the baseline, `stryker.config.mjs` and the workflows cannot change in those PRs, is in `docs/MIGRATION_GUARDS.md`.
 
-It is not in `ci.yml`, in the Stop gate or in any other PR. A full run is about 48 billed minutes per push; a draft that changes only test files (and maybe `qa/eslint-baseline.json`) gets a scoped run instead.
+It is not in `ci.yml`, in the Stop gate or in any other PR. A full run is about 48 billed minutes per push (30 to 55 minutes of wall-clock time: the agent waits for it, see `docs/MIGRATION_GUARDS.md`); a draft that changes only test files (and maybe `qa/eslint-baseline.json`) gets a scoped run instead, and marking a draft ready does not start a second full run on a commit that a full run already covered.
 
 ### The scope of a push
 
@@ -85,7 +86,8 @@ A migration does not change production code, so a mutant can only change state i
 - **Only test files changed** (`*.test.*`, `*.spec.*`, in the PR's diff against the base branch): the production files whose mutants those tests cover, read from `qa/mutation-coverage.json`, plus the 13 files with **static mutants** (code that runs when a module loads, such as constants and the Redux store: Stryker runs every test against them, so any test may kill them). A renamed or split file counts by its old path, whose coverage the baseline recorded; a new test file adds nothing, since it cannot change what another file kills. A changed test file with no recorded coverage is a full run.
 - **`qa/eslint-baseline.json`** is ignored: it holds only lint counts and cannot change which mutants die. With test files, the scope is theirs alone; on its own, the scope is the 13 files with static mutants, as for a push with no test file.
 - **Any other change** (helpers, `mocks.ts`, page setups, `src/setupTests.ts`, `src/mocks/**`, `package.json`…): a full run. A helper or a setup reaches every test that imports it, and nothing checks which pages import what. A scope per page folder is safe only once page ownership is enforced (G6 in `docs/TECH_DEBT.md`).
-- **Ready for review**: a full run on `ready_for_review` and on every push after it, the safety net until a real migration PR shows that the scoped and the full run give the same verdict.
+- **Ready for review**: a full run on `ready_for_review` and on every push after it, the safety net until a real migration PR shows that the scoped and the full run give the same verdict. **One exception: the run started by marking the PR ready is skipped when the last Mutation run of the draft was a full run, green, on the same commit.** Same tests, same code, same baseline: a second full run (about 48 billed minutes) would repeat that verdict. The decision is in `decideScope`; the draft's run is found with the Actions API and its `scope.json` artifact says whether it was full. Nothing else changes: a draft whose last run was scoped (only test files), failed, was cancelled or was still running, a push after ready (a new commit), and a draft run whose artifact is gone are all full runs. The stale and settings checks still run on a skipped run, and the job summary says "Mutation scope: skipped" and names the run it relies on.
+  - **What to wait for before merging.** If the ready run ran Stryker, wait for it to be green. If it was skipped, the draft's run it names is the verdict: check that it is green, full and on the last commit.
 
 Why not Stryker's `--incremental`: it re-runs a mutant when its file or the tests that cover it change, and does not see a change in a setup, `mocks.ts` or a helper, which is most of what a migration changes.
 
