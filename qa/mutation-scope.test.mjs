@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { coverageFromReport, decideScope } from './mutation-scope.mjs'
+import { coverageFromReport, decideScope, lastRun } from './mutation-scope.mjs'
 
 const at = (line) => ({ start: { line, column: 0 }, end: { line, column: 4 } })
 const mutant = (coveredBy, { line = 1, isStatic = false } = {}) => ({ status: 'Killed', static: isStatic, coveredBy, location: at(line) })
@@ -106,6 +106,65 @@ test('a PR that is not a draft is a full run, whatever changed', () => {
 	const result = scope(modified('src/a/__tests__/A.test.ts'), false)
 	assert.equal(result.full, true)
 	assert.match(result.reason, /ready for review/)
+})
+
+// The skip of the safety net: marking ready a draft whose last Mutation run was a full run, green, on the same commit
+const draftRun = { id: 7, sha: 'abc123', conclusion: 'success', full: true }
+const ready = (previous, sha = 'abc123') => decideScope({ draft: false, changes: modified('src/a/__tests__/A.test.ts'), coverage, previous, sha })
+
+test('ready, and the last run of the draft was a full run, green, on the same commit: the safety-net run is skipped', () => {
+	const result = ready(draftRun)
+	assert.equal(result.skip, true)
+	assert.equal(result.full, false)
+	assert.deepEqual(result.files, [])
+	assert.match(result.reason, /run 7/)
+	assert.match(result.reason, /abc123/)
+})
+
+test('ready, and the draft run is not all of full, green and on the same commit: a full run, as before', () => {
+	const cases = {
+		'it was a scoped run': { ...draftRun, full: false },
+		'it failed': { ...draftRun, conclusion: 'failure' },
+		'it was cancelled': { ...draftRun, conclusion: 'cancelled' },
+		'it is still running': { ...draftRun, conclusion: null },
+		'it was skipped': { ...draftRun, conclusion: 'skipped' },
+		'it ran on another commit': { ...draftRun, sha: 'def456' },
+		'there is no run of the draft': undefined
+	}
+	for (const [why, previous] of Object.entries(cases)) {
+		const result = ready(previous)
+		assert.equal(result.full, true, why)
+		assert.notEqual(result.skip, true, why)
+		assert.match(result.reason, /ready for review/, why)
+	}
+})
+
+test('without the commit of the PR, nothing can be called the same commit: a full run', () => {
+	const result = decideScope({ draft: false, changes: [], coverage, previous: { ...draftRun, sha: undefined } })
+	assert.equal(result.full, true)
+})
+
+test('a draft is never skipped, whatever its previous run was', () => {
+	const result = decideScope({ draft: true, changes: modified('src/a/__tests__/A.test.ts'), coverage, previous: draftRun, sha: 'abc123' })
+	assert.equal(result.skip, undefined)
+	assert.equal(result.full, false)
+	assert.deepEqual(result.files, ['src/a/A.ts', 'src/s/constants.ts'])
+})
+
+test('the last run is the newest one that is not the current run', () => {
+	const runs = [
+		{ id: 1, run_number: 1, head_sha: 'a', status: 'completed', conclusion: 'success' },
+		{ id: 3, run_number: 3, head_sha: 'c', status: 'completed', conclusion: 'failure' },
+		{ id: 4, run_number: 4, head_sha: 'c', status: 'in_progress', conclusion: null },
+		{ id: 2, run_number: 2, head_sha: 'b', status: 'completed', conclusion: 'success' }
+	]
+	assert.deepEqual(lastRun(runs, 4), { id: 3, sha: 'c', conclusion: 'failure' })
+	assert.deepEqual(lastRun(runs.slice(0, 1), 9), { id: 1, sha: 'a', conclusion: 'success' })
+})
+
+test('there is no last run when the current run is the only one', () => {
+	assert.equal(lastRun([{ id: 4, run_number: 4, head_sha: 'c', conclusion: null }], 4), undefined)
+	assert.equal(lastRun([], 4), undefined)
 })
 
 test('an empty scope is a full run, not a Stryker run with nothing to mutate', () => {

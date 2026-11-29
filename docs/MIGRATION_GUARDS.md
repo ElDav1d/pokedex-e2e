@@ -40,7 +40,7 @@ How tests use MSW:
 
 A ticket is done when its PR:
 
-- has the guard and the mutation check green (no mutant goes from detected to undetected);
+- has the guard and the mutation check green on its last commit (no mutant goes from detected to undetected), the agent having waited for both runs (see "Working rules for agents");
 - does not raise the ESLint problems of any file; if it lowers them, `qa/eslint-baseline.json` is committed in the PR;
 - leaves no hand-made `fetch` mock in its scope (phase 1) or no setup of its page loaded globally (phase 0);
 - follows the method above.
@@ -51,7 +51,11 @@ The migration is done when no page test fakes `fetch` (every page test runs on M
 
 - **One session per issue.** Read the issue and this document; do only what the issue covers.
 - **Branch `test/msw-<n>`**, where `n` is the issue number, and `Closes #n` in the PR description. The prefix is what turns the guards on.
-- **Open the PR as a draft** and mark it ready when the work is done.
+- **Open the PR as a draft.** The work is done when the draft's **CI and Mutation runs are green on the last commit**, not when the last push is made. Wait for both, then mark the PR ready:
+  - CI takes about 2 minutes. Mutation takes **30 to 55 minutes** (the runs of 2026-11-28 took 33, 39 and 52), so waiting is expected: do not stop after opening the draft.
+  - If either run fails, fix it within the issue's scope, push, and wait for both again. A failure you cannot fix within the scope goes in a comment on the issue, and the PR stays a draft.
+  - Do not mark it ready while a Mutation run is still going: the ready run is in the same concurrency group and cancels it.
+  - Marking ready starts one more Mutation run. When the draft's last run was a full run, green, on that same commit, it is skipped (see "The mutation check"); otherwise it is a full run, and the work is not finished until it is green too.
 - **Do not edit the body of an issue**; comment on it. **Do not create issues**: propose one in a comment.
 - **Never merge.** PRs are merged one at a time, each rebased on `main`: most of them change `qa/eslint-baseline.json`.
 - **No names of companies, clients or third-party code** in issues, PRs or commits.
@@ -66,7 +70,12 @@ The checks see scope, disabled tests, the `expect` count, the ratchet and every 
 - whether the issue shows as "edited" by the agent;
 - whether the branch has the `test/msw-` prefix and the number of its issue, and the PR says `Closes #n`;
 - names of companies, clients or third-party code;
-- whether the Mutation run started by marking the PR ready has finished green: **do not merge a `test/msw-…` PR before it has**. The branch has no protection on this plan, so this checklist is the only gate. #33 was marked ready and merged 4 seconds later, so its safety-net full run (46148821847, 39 min, `identical`) ran after the merge and protected nothing.
+- whether the Mutation run of the last commit has finished green: **do not merge a `test/msw-…` PR before it has**. The branch has no protection on this plan, so this checklist is the only gate. What to wait for depends on the run started by marking the PR ready:
+
+  - **it ran a full run** (the draft's last run was scoped, failed or on another commit): wait for it to finish green;
+  - **it was skipped** (the job summary says "Mutation scope: skipped" and names the draft's run): wait for nothing more, but check that the run it names is green, was a full run and is on the last commit. The job itself is green in a few minutes, because the stale and settings checks still ran.
+
+  #33 was marked ready and merged 4 seconds later, so its safety-net full run (46148821847, 39 min, `identical`) ran after the merge and protected nothing.
 
 ## Not yet enforced
 
@@ -133,13 +142,14 @@ In CI the guard that runs is the **base branch's copy** (`git show origin/main:q
 - **Then** a check of the settings: `node qa/mutation-compare.mjs settings qa/mutation-baseline.json --concurrency 2` fails in seconds if `coverageAnalysis`, `concurrency`, `timeoutFactor` or `timeoutMS` differ from what the baseline recorded in `meta.stryker`.
 - **Then** the scope: `node qa/mutation-scope.mjs decide qa/mutation-coverage.json --base origin/main --draft <true|false> --out reports/mutation/scope.json` reads the PR's diff against the base branch and decides which files Stryker mutates. The rule and its reasons are in `docs/MUTATION_TESTING.md` ("The scope of a push"); in short:
 
-  | The PR                                                                              | Stryker mutates                                                                            |
-  | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-  | is a draft and changes only `*.test.*` files (`qa/eslint-baseline.json` is ignored) | the production files whose mutants those tests cover, and the files with static mutants    |
-  | is a draft and changes anything else                                                | everything (full run): a helper, a mock or a setup may reach any test until G6 is enforced |
-  | is ready for review (and every push after)                                          | everything (full run): the safety net                                                      |
+  | The PR                                                                                                  | Stryker mutates                                                                            |
+  | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+  | is a draft and changes only `*.test.*` files (`qa/eslint-baseline.json` is ignored)                     | the production files whose mutants those tests cover, and the files with static mutants    |
+  | is a draft and changes anything else                                                                    | everything (full run): a helper, a mock or a setup may reach any test until G6 is enforced |
+  | is marked ready (`ready_for_review`) and the draft's last run was a full run, green, on the same commit | nothing: the run is skipped, and the job summary says why                                  |
+  | is ready for review otherwise (and every push after)                                                    | everything (full run): the safety net                                                      |
 
-  The decision and its reason go to the job summary, and `scope.json` is uploaded with the report.
+  The decision and its reason go to the job summary, and `scope.json` is uploaded with the report. On `ready_for_review` a step before the scope finds the last Mutation run of the branch (`gh api`, not the current run) and downloads its `scope.json` to know whether it was a full run; `decide` compares its conclusion and commit with the PR's head. A run that failed, was cancelled, was still going, was scoped, ran on another commit or has no artifact left is not enough: the safety net runs as before. The stale and settings checks run before the decision, so they still run when it is skipped.
 
 - **Then** Stryker (with `--mutate <scoped files>` when scoped), and `node qa/mutation-compare.mjs compare qa/mutation-baseline.json reports/mutation/mutation.json --scope reports/mutation/scope.json`. A mutant that stops being detected fails, and so does a stale baseline (production code changed). A scoped run compares only the scoped files: the others were not run, so they are not stale. The failures and the number of warnings go to the job summary, and `mutation.json` is uploaded as an artifact.
 - A full run is about 48 billed minutes per push. No `--incremental`: it decides what to re-run from the changes Stryker sees in each file, and does not see a change in a setup, `mocks.ts` or a helper (see M6 in `docs/TECH_DEBT.md`).
