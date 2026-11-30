@@ -5,7 +5,7 @@ import * as reduxHooks from '../../../../../../shared/infrastructure/redux/hooks
 
 import { PokemonReference } from '../../../../../../shared/domain/value-objects'
 import { PokemonItem } from '../../../../domain/value-objects/PokemonItem'
-import { testData } from './setupTests'
+import { createPokemonListFixtures } from './pokemonListFixtures'
 import {
 	createMockPokemonRepositoryWithDelay,
 	createMockPokemonRepositoryWithError,
@@ -19,7 +19,9 @@ beforeEach(() => {
 })
 
 it('starts as false when no selectedType is provided', () => {
-	const { result } = renderHook(() => usePokemonList('', testData.mockRepository!))
+	const { repository } = createPokemonListFixtures()
+
+	const { result } = renderHook(() => usePokemonList('', repository))
 
 	expect(result.current.isLoading).toBe(false)
 })
@@ -39,7 +41,9 @@ it('shows loading state during fetch', async () => {
 })
 
 it('sets loading to false after successful fetch', async () => {
-	const { result } = renderHook(() => usePokemonList('grass', testData.mockRepository!))
+	const { repository } = createPokemonListFixtures()
+
+	const { result } = renderHook(() => usePokemonList('grass', repository))
 
 	await waitFor(() => {
 		expect(result.current.isLoading).toBe(false)

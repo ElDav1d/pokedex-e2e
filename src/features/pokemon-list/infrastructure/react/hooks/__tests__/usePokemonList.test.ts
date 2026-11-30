@@ -4,7 +4,7 @@ import usePokemonList from '../usePokemonList'
 import * as reduxHooks from '../../../../../../shared/infrastructure/redux/hooks'
 import { PokemonReference } from '../../../../../../shared/domain/value-objects'
 import { PokemonItem } from '../../../../domain/value-objects/PokemonItem'
-import { testData } from './setupTests'
+import { createPokemonListFixtures } from './pokemonListFixtures'
 import {
 	createMockPokemonRepositoryWithChangingData,
 	createMockPokemonRepositoryWithError,
@@ -17,7 +17,9 @@ beforeEach(() => {
 })
 
 it('returns a list of Pokemon items with the required values', async () => {
-	const { result } = renderHook(() => usePokemonList('grass', testData.mockRepository!))
+	const { references, items, repository } = createPokemonListFixtures()
+
+	const { result } = renderHook(() => usePokemonList('grass', repository))
 
 	await waitFor(() => {
 		expect(result.current.pokemonList.length).toBe(3)
@@ -25,14 +27,16 @@ it('returns a list of Pokemon items with the required values', async () => {
 
 	result.current.pokemonList.forEach((pokemon, index) => {
 		expect(pokemon.id).toBeDefined()
-		expect(pokemon.name).toBe(testData.mockPokemonReferences[index].name)
-		expect(pokemon.height).toBe(testData.mockPokemonsByName[index].height)
-		expect(pokemon.imageUrl).toBe(testData.mockPokemonsByName[index].imageUrl)
+		expect(pokemon.name).toBe(references[index].name)
+		expect(pokemon.height).toBe(items[index].height)
+		expect(pokemon.imageUrl).toBe(items[index].imageUrl)
 	})
 })
 
 it('returns empty array when selectedType is empty', async () => {
-	const { result } = renderHook(() => usePokemonList('', testData.mockRepository!))
+	const { repository } = createPokemonListFixtures()
+
+	const { result } = renderHook(() => usePokemonList('', repository))
 
 	expect(result.current.pokemonList).toEqual([])
 })

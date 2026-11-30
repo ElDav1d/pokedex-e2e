@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react'
 import { vi, it, expect, beforeEach, afterEach } from 'vitest'
 import usePokemonList from '../usePokemonList'
-import { testData } from './setupTests'
+import { createPokemonListFixtures } from './pokemonListFixtures'
 import * as reduxHooks from '../../../../../../shared/infrastructure/redux/hooks'
 
 beforeEach(() => {
@@ -13,9 +13,11 @@ afterEach(() => {
 })
 
 it('returns unsorted list when sortByHeight is false', async () => {
+	const { repository } = createPokemonListFixtures()
+
 	vi.spyOn(reduxHooks, 'useAppSelector').mockReturnValue(false)
 
-	const { result } = renderHook(() => usePokemonList('grass', testData.mockRepository!))
+	const { result } = renderHook(() => usePokemonList('grass', repository))
 
 	await waitFor(() => {
 		expect(result.current.pokemonList.length).toBe(3)
@@ -26,9 +28,11 @@ it('returns unsorted list when sortByHeight is false', async () => {
 })
 
 it('returns sorted list when sortByHeight is true', async () => {
+	const { repository } = createPokemonListFixtures()
+
 	vi.spyOn(reduxHooks, 'useAppSelector').mockReturnValue(true)
 
-	const { result } = renderHook(() => usePokemonList('grass', testData.mockRepository!))
+	const { result } = renderHook(() => usePokemonList('grass', repository))
 
 	await waitFor(() => {
 		expect(result.current.pokemonList.length).toBe(3)
@@ -39,9 +43,11 @@ it('returns sorted list when sortByHeight is true', async () => {
 })
 
 it('re-sorts list when sortByHeight changes from false to true', async () => {
+	const { repository } = createPokemonListFixtures()
+
 	const mockSelector = vi.spyOn(reduxHooks, 'useAppSelector').mockReturnValue(false)
 
-	const { result, rerender } = renderHook(() => usePokemonList('grass', testData.mockRepository!))
+	const { result, rerender } = renderHook(() => usePokemonList('grass', repository))
 
 	await waitFor(() => {
 		expect(result.current.pokemonList.length).toBe(3)

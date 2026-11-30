@@ -3,7 +3,7 @@ import { vi, it, expect, beforeEach } from 'vitest'
 import usePokemonList from '../usePokemonList'
 import * as reduxHooks from '../../../../../../shared/infrastructure/redux/hooks'
 
-import { testData } from './setupTests'
+import { createPokemonListFixtures } from './pokemonListFixtures'
 import {
 	createMockPokemonRepositoryErrorThenSuccess,
 	createMockPokemonRepositoryWithError,
@@ -16,13 +16,17 @@ beforeEach(() => {
 })
 
 it('starts as false when no selectedType is provided', () => {
-	const { result } = renderHook(() => usePokemonList('', testData.mockRepository!))
+	const { repository } = createPokemonListFixtures()
+
+	const { result } = renderHook(() => usePokemonList('', repository))
 
 	expect(result.current.isError).toBe(false)
 })
 
 it('remains false during successful fetch', async () => {
-	const { result } = renderHook(() => usePokemonList('grass', testData.mockRepository!))
+	const { repository } = createPokemonListFixtures()
+
+	const { result } = renderHook(() => usePokemonList('grass', repository))
 
 	expect(result.current.isError).toBe(false)
 

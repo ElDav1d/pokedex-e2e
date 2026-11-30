@@ -1,10 +1,10 @@
 import { renderHook, waitFor } from '@testing-library/react'
 import { vi, it, expect, beforeEach, afterEach } from 'vitest'
 import usePokemonList from '../usePokemonList'
-import { testData } from './setupTests'
+import { createPokemonListFixtures } from './pokemonListFixtures'
 import * as reduxHooks from '../../../../../../shared/infrastructure/redux/hooks'
 
-// Hook test data: bulbasaur h:20, ivysaur h:10, venusaur h:7 (from setupTests)
+// Hook test data: bulbasaur h:20, ivysaur h:10, venusaur h:7 (from pokemonListFixtures)
 
 beforeEach(() => {
 	vi.spyOn(reduxHooks, 'useAppSelector').mockReturnValue(false)
@@ -15,8 +15,10 @@ afterEach(() => {
 })
 
 it('returns full list when both filterByMinHeight and filterByMaxHeight are 0', async () => {
+	const { repository } = createPokemonListFixtures()
+
 	const { result } = renderHook(() =>
-		usePokemonList('grass', testData.mockRepository!, {
+		usePokemonList('grass', repository, {
 			filterByMinHeight: 0,
 			filterByMaxHeight: 0
 		})
@@ -28,7 +30,9 @@ it('returns full list when both filterByMinHeight and filterByMaxHeight are 0', 
 })
 
 it('filters list by minimum height', async () => {
-	const { result } = renderHook(() => usePokemonList('grass', testData.mockRepository!, { filterByMinHeight: 9 }))
+	const { repository } = createPokemonListFixtures()
+
+	const { result } = renderHook(() => usePokemonList('grass', repository, { filterByMinHeight: 9 }))
 
 	await waitFor(() => {
 		// bulbasaur (h:20) and ivysaur (h:10) pass; venusaur (h:7) does not
@@ -39,7 +43,9 @@ it('filters list by minimum height', async () => {
 })
 
 it('filters list by maximum height', async () => {
-	const { result } = renderHook(() => usePokemonList('grass', testData.mockRepository!, { filterByMaxHeight: 9 }))
+	const { repository } = createPokemonListFixtures()
+
+	const { result } = renderHook(() => usePokemonList('grass', repository, { filterByMaxHeight: 9 }))
 
 	await waitFor(() => {
 		// Only venusaur (h:7) passes; ivysaur (h:10) and bulbasaur (h:20) do not
@@ -49,8 +55,10 @@ it('filters list by maximum height', async () => {
 })
 
 it('filters list by both min and max height', async () => {
+	const { repository } = createPokemonListFixtures()
+
 	const { result } = renderHook(() =>
-		usePokemonList('grass', testData.mockRepository!, {
+		usePokemonList('grass', repository, {
 			filterByMinHeight: 8,
 			filterByMaxHeight: 15
 		})
@@ -64,8 +72,10 @@ it('filters list by both min and max height', async () => {
 })
 
 it('returns empty list when minHeight is greater than maxHeight', async () => {
+	const { repository } = createPokemonListFixtures()
+
 	const { result } = renderHook(() =>
-		usePokemonList('grass', testData.mockRepository!, {
+		usePokemonList('grass', repository, {
 			filterByMinHeight: 15,
 			filterByMaxHeight: 5
 		})
