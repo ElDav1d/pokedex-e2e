@@ -34,7 +34,7 @@ Coverage and score measure different things. Coverage says which lines run durin
 
 ## Baseline (2026-11-12)
 
-Run 43178534006 of the `Mutation` workflow, commit `3b29e48`. The two jobs gave **identical reports, mutant by mutant**, on different CPUs.
+Run 43178534006 of the `Mutation` workflow, commit `f676252`. The two jobs gave **identical reports, mutant by mutant**, on different CPUs.
 
 | Total    | Mutants | Killed | Timeout | Survived | No coverage | Errors | Score   |
 | -------- | ------- | ------ | ------- | -------- | ----------- | ------ | ------- |

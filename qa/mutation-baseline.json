@@ -2,7 +2,7 @@
 	"meta": {
 		"measuredAt": "2026-11-12",
 		"source": "GitHub Actions run 43178534006, workflow mutation.yml, two identical jobs whose reports are identical mutant by mutant",
-		"commit": "3b29e4877a552cf2ab7ed2db96363a347f0f6aa2",
+		"commit": "f6762529e5076961e1f164a4a342f2c09b47a743",
 		"runner": {
 			"label": "ubuntu-latest",
 			"image": "ubuntu26 20261101.186.1",

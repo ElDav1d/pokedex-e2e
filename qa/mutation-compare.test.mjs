@@ -124,7 +124,7 @@ test('a plain status regression is not stale', () => {
 })
 
 test('the stale message names the commit the baseline was measured on', () => {
-	assert.equal(staleMessage('3b29e48'), 'baseline is stale: production code changed since 3b29e48, measure it again')
+	assert.equal(staleMessage('f676252'), 'baseline is stale: production code changed since f676252, measure it again')
 })
 
 test('the stale message still reads well when the base has no commit', () => {

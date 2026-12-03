@@ -12,12 +12,14 @@ Tests: `qa/agent-run.test.mjs`, run by `pnpm qa:test`. Prices: `qa/agent-prices.
 
 ## Runs
 
+The runs up to 2026-12-03 were made in the project's private working repository: their rows link to its pull requests, which cannot be opened from this one.
+
 <!-- prettier-ignore-start -->
 <!-- agent-runs:start -->
 | PR | Launch | Hooks | Permissions | To PR (min) | To merge (min) | Failed before green | Guard failures | Rework commits | Review rounds | Interventions | Stops | Tool calls | Wall (min) | Cost (USD) | Billed min | Rules met |
 | -- | ------ | ----- | ----------- | ----------- | -------------- | ------------------- | -------------- | -------------- | ------------- | ------------- | ----- | ---------- | ---------- | ---------- | ---------- | --------- |
-| [#33](https://github.com/ElDav1d/pokedex-e2e/pull/33) | subagent | no | n/a | 0 | 67 | 0 | 0 | n/a | 0 | 0 | 0 | 24 | 53 | $0.69 | 94 | n/a |
-| [#25](https://github.com/ElDav1d/pokedex-e2e/pull/25) | subagent | no | n/a | 0 | 1315 | 0 | 0 | n/a | 0 | 0 | 0 | 12 | 5 | $0.22 | 42 | n/a |
+| [#33](https://github.com/ElDav1d/pokedex-e2e-archive/pull/33) | subagent | no | n/a | 0 | 67 | 0 | 0 | n/a | 0 | 0 | 0 | 24 | 53 | $0.69 | 94 | n/a |
+| [#25](https://github.com/ElDav1d/pokedex-e2e-archive/pull/25) | subagent | no | n/a | 0 | 1315 | 0 | 0 | n/a | 0 | 0 | 0 | 12 | 5 | $0.22 | 42 | n/a |
 <!-- agent-runs:end -->
 <!-- prettier-ignore-end -->
 
