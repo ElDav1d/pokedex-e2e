@@ -29,6 +29,6 @@ Open and not started, in the order they would be taken:
 What the project does not know, so nobody reads more into it than there is:
 
 - **Whether the agent environment helps.** The comparison of the same task with and without the environment was planned and never run. The figures in `docs/AGENT_HOOKS.md` are per hook, on one machine and one seeded failure; they say how much text a hook returns, not how an agent performs (H8 in `docs/TECH_DEBT.md`).
-- **Agents on production code.** No PR has changed production code since the hooks were merged (`git diff --name-only 0cc4d44..main -- src` lists only test files, their setups and their fixtures). The environment has been used on test refactors, QA scripts, CI and documentation, not on a feature or a production refactor.
+- **Agents on production code.** No PR has changed production code since the hooks were merged (`git diff --name-only e19bc4f..main -- src` lists only test files, their setups and their fixtures). The environment has been used on test refactors, QA scripts, CI and documentation, not on a feature or a production refactor.
 - **The agent runs as a series.** `docs/AGENT_RUNS.md` has the scorecards of two PRs, both run by subagents without the hooks. The other PRs agents worked on are not in the table (#39), so there is no trend to read.
 - **Two parts of the mutation check in a real PR:** the skip of the second full run when a draft is marked ready, and a scoped run against a full run of the same PR (G9 and G10 in `docs/TECH_DEBT.md`).
