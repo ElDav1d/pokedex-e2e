@@ -1,10 +1,28 @@
-
-
 # 🎓 The Overengineered Pokemon Stats Dashboard
 
 A **deliberately overengineered React-based Pokemon dashboard** designed as a **learning project** to study and understand **Clean Architecture** and **Hexagonal Architecture** patterns.
 
 **Purpose:** This project intentionally applies enterprise-grade architectural patterns to a simple domain problem to explore advanced React patterns, custom virtualization techniques, comprehensive testing strategies, and clean code principles using the **PokeAPI**.
+
+**Status (2026-12-03): suspended for an indefinite time.** What is done, what is suspended and what was never measured is in [`ROADMAP.md`](/ROADMAP.md).
+
+## 🤖 **Agent Environment in One Minute**
+
+Since November 2026 the repository is also the test bench of an **environment for coding agents**: the context, the guardrails and the deterministic checks that let an agent (Claude Code here) work on a ticket and leave the merge to a human. Every figure below says what it counts and how to check it.
+
+| Piece           | What it does                                                                                                                                                                                              | What the figure counts, and how to check it                                                                                                                                                                                                                                                                                                                              |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Context         | `AGENTS.md` is a short index of rules ordered by priority; the long guides in `docs/` are read only for the task they cover                                                                               | 8,047 bytes loaded in every session (`wc -c AGENTS.md`), in place of one file of 94,043 bytes (`git show ba379ac^1:CLAUDE.md \| wc -c`)                                                                                                                                                                                                                                  |
+| Agent hooks     | After each edit, ESLint runs on the edited file and reports only the problems that edit added. Before the agent finishes, a gate runs format, lint ratchet, typecheck and tests, and blocks up to 3 times | 41 tests of the hooks (`node --test qa/hooks/*.test.mjs`). Measured once, on one machine and one seeded case (2026-11-09): a new `any` reaches the agent as 132 bytes, against 7,285 bytes of `pnpm lint`; four seeded failures as 961 bytes, against 9,728 bytes of the four raw outputs. It is the size of the feedback, not agent performance (`docs/AGENT_HOOKS.md`) |
+| ESLint ratchet  | The known lint problems are counted per file and a file may never gain one; inline disable comments have no effect                                                                                        | 54 known problems in 9 files, none in production code: 8 files under `__tests__/` and one type declaration (`pnpm qa:eslint`, `qa/eslint-baseline.json`)                                                                                                                                                                                                                 |
+| Mutation oracle | Stryker changes the production code one step at a time; a test migration PR fails if a change the tests detected stops being detected                                                                     | 856 mutants in 63 files: 632 killed, 193 survived, 22 with no coverage, 9 errors. Score 74.62 % = 632 / (632 + 193 + 22). Measured in CI on 2026-11-12, two jobs with identical reports; production code has not changed since (`node qa/mutation-compare.mjs stale qa/mutation-baseline.json`). Details in `docs/MUTATION_TESTING.md`                                   |
+| Migration guard | A PR from a `test/msw-*` branch may change only tests, may not disable a test and may not lower the `expect` count of a file                                                                              | Seen failing on purpose in Actions on 2026-11-12: a probe PR (#8) with three seeded violations got the three messages (`docs/MIGRATION_GUARDS.md`, "Validated in Actions")                                                                                                                                                                                               |
+| Run scorecards  | One scorecard per PR an agent worked on: autonomy, cost and rules met                                                                                                                                     | 2 PRs in the table, #25 and #33: USD 0.22 and 0.69, the tokens of the session at list price (`qa/agent-prices.json`), not an invoice (`docs/AGENT_RUNS.md`)                                                                                                                                                                                                              |
+| Their own tests | The ratchet, the hooks, the guard, the mutation comparator and the scorecard are tested code                                                                                                              | 194 tests (`pnpm qa:test`), run in CI next to the 240 tests of the app in 51 files (`pnpm test`)                                                                                                                                                                                                                                                                         |
+
+**What it has been used for.** Four tickets of a test refactor (#12 to #15), each in one commit that names the model as co-author, with a human choosing the ticket, reviewing and merging.
+
+**What it has not shown.** Whether it makes an agent faster or better: the comparison with and without the environment was never run. And how it holds on production code: no PR has changed production code since the hooks were merged. Both are under "Not measured" in [`ROADMAP.md`](/ROADMAP.md).
 
 ## 🎯 **Project Overview**
 
@@ -14,7 +32,7 @@ A comprehensive Pokemon data visualization tool that allows users to browse, fil
 
 ### **Frontend Stack:**
 
-- **React 18** with TypeScript
+- **React 19** with TypeScript
 - **Vite** for build tooling
 - **React Router** for navigation
 - **Tailwind CSS** for styling
