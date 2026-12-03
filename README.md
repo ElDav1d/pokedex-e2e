@@ -22,6 +22,8 @@ Since November 2026 the repository is also the test bench of an **environment fo
 
 **What it has been used for.** Four tickets of a test refactor (#12 to #15), each in one commit that names the model as co-author, with a human choosing the ticket, reviewing and merging.
 
+**Where the issues and pull requests are.** This repository was created on 2026-12-03 from the project's private working repository. The issue and pull request numbers cited here, in `ROADMAP.md`, in `docs/` and in the merge commits are that repository's, and so are the Actions runs cited as evidence: they cannot be opened from this one.
+
 **What it has not shown.** Whether it makes an agent faster or better: the comparison with and without the environment was never run. And how it holds on production code: no PR has changed production code since the hooks were merged. Both are under "Not measured" in [`ROADMAP.md`](/ROADMAP.md).
 
 ## 🎯 **Project Overview**
