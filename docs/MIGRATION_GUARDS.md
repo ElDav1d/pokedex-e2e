@@ -156,7 +156,7 @@ In CI the guard that runs is the **base branch's copy** (`git show origin/main:q
 
 ## What nothing here can do
 
-- **Required checks.** The repository is private and on a plan without branch protection (the API answers "Upgrade to GitHub Pro or make this repository public"), so the human merge is the only gate. A required check would add nothing there until the plan changes.
+- **Required checks.** No check is required on `main`, so the human merge is the only gate. Until 2026-12-03 the repository was private on a plan without branch protection; it is public since that day and branch protection is available, but the required checks have not been set up (G2 in `docs/TECH_DEBT.md`).
 - **A PR that removes the step from `ci.yml`.** The workflow of a PR runs as the PR wrote it. If the step is still there, the guard flags the change (workflows are protected); if the step is gone, only the review of the diff catches it.
 
 ## Validated in Actions
