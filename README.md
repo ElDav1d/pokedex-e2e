@@ -123,31 +123,7 @@ The application implements clean architecture principles with clear separation o
 
 ## 📋 **Development Backlog**
 
-### **Basic Features:**
-
-- **Pokemon Type Listing**
-  - ✅ As a Pokemon trainer, I want to choose a Pokemon type and see a list of Pokemon of that type
-- **Pokemon Detail Page**
-  - ✅ From the listing, I want to click on a Pokemon and see its image and stats
-
-### **Intermediate Features:**
-
-- **List Filtering & Sorting**
-  - ✅ **Filtering:** Filter the Pokemon list by name and height range
-  - ✅ **Sorting:** Sort the Pokemon list by height
-- **Enhanced Pokemon Details**
-  - ✅ **Evolution Navigation:** If a Pokemon has evolutions, access the evolution Pokemon's details
-  - ✅ **Type Navigation:** Click on a Pokemon's type to see all Pokemon of that type
-
-### **Advanced Features:**
-
-- **Pokemon Comparison**
-  - ⚠️ Select two Pokemon from the list and get a bar chart comparing 5 of their stats
-
-### **Complex Features:**
-
-- **Move-based Analysis**
-  - ⚠️ Select two moves and get a bar chart comparing the number of Pokemon of each primary type that can learn them
+The backlog is in [`ROADMAP.md`](/ROADMAP.md), under "Suspended".
 
 ## 🎨 **UI/UX Features**
 

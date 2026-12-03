@@ -1,6 +1,6 @@
 # Roadmap
 
-**Status (2026-12-03): suspended for an indefinite time.** Nothing here is in progress. The maintainer stopped work to put the time elsewhere; no technical problem blocks the project. This file says what is done, what is suspended and what was never measured, each line with the issue, PR or file where it can be checked. The open tickets stay in GitHub Issues as the visible backlog; the rules of each step live in `docs/`.
+**Status (2026-12-03): suspended for an indefinite time.** Nothing here is in progress. The maintainer stopped work to put the time elsewhere; no technical problem blocks the project. This file says what is done, what is suspended and what was never measured, each line with the issue, PR or file where it can be checked. The tickets cited by number are in the project's private working repository (see `README.md`); the rules of each step live in `docs/`.
 
 ## Done
 
@@ -19,7 +19,7 @@ Open and not started, in the order they would be taken:
 1. **Tests on MSW, phase 1.** MSW is not installed and no test runs on it: the page tests still use hand-made `fetch` mocks. Tickets: install MSW (#16), the Home and Detail page tests (#21, #22), the `HttpPokemonRepository` unit tests on a fake `HttpClient` (#19) and the closing check (#23). Three tickets of the original queue (#17, #18, #20) were closed as not planned, not done: MSW is only for the page tests (#29).
 2. **The first production refactor under the agent environment** (#30), and before it a mutation check for every PR that changes production code (#44).
 3. **Agent environment, open ends:** hooks that also cover subagents and sessions started elsewhere (#37), and the active time and the kind of work in the scorecard (#39).
-4. **The two pending features** of the backlog in `README.md`.
+4. **Two pending features:** a comparison of two Pokemon and an analysis by moves.
 5. **Monorepo with a backend**, with an agent workflow of the same quality as the frontend's.
 6. **Authentication and authorization.**
 7. **Backend features**, such as saved favourites or a history of comparisons.
